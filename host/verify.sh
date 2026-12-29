@@ -33,7 +33,7 @@ for command_name in docker fish fzf go mise oh-my-posh sshd systemctl ufw swapon
 	require_command "$command_name"
 done
 
-for package in ca-certificates curl git gnupg jq ncurses-bin openssh-server python3 rsync ufw zram-tools; do
+for package in ca-certificates curl git gnupg jq ncurses-bin openssh-server rsync ufw zram-tools; do
 	require_package "$package"
 done
 
