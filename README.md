@@ -60,7 +60,7 @@ platform/deploy/site.sh            deploy of every site: starts site-deploy@<pro
 host/bootstrap.sh             minimal host entrypoint
 host/chezmoi/             base host files, shell profile and systemd units
 platform/vpn/update.sh             builds the Xray config from the subscription
-platform/deploy/site-retention.py   keep current images and one usable rollback per registered project
+/usr/local/libexec/infra-server-site-retention   keep current images and one usable rollback per registered project
 docker-prune.{service,timer}   daily image rotation and build cache cleanup toward 512 MB (units are in host/chezmoi)
 .env.example              secrets template (the real .env lives only on the server)
 ```

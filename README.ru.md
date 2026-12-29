@@ -59,7 +59,7 @@ platform/deploy/site.sh            выкладка любого сайта: з�
 host/bootstrap.sh             минимальная установка хоста
 host/chezmoi/             базовые файлы хоста, shell-профиль и systemd-юниты
 platform/vpn/update.sh             собирает конфиг Xray из подписки
-platform/deploy/site-retention.py   текущие образы и одна пригодная версия отката на проект
+/usr/local/libexec/infra-server-site-retention   текущие образы и одна пригодная версия отката на проект
 docker-prune.{service,timer}   ежедневная ротация образов и чистка кеша сборки до 512 МБ (юниты находятся в host/chezmoi)
 .env.example              образец секретов (настоящий .env есть только на сервере)
 ```
