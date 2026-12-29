@@ -1,0 +1,10 @@
+[Unit]
+Description=Record projects server memory and zram metrics periodically
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

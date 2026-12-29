@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+source_dir="$HOME/.local/share/infra-server"
+
+install -D -m 0755 \
+	"$source_dir/usr/local/libexec/infra-server-memory-monitor" \
+	/usr/local/libexec/infra-server-memory-monitor
+install -D -m 0644 \
+	"$source_dir/etc/systemd/system/infra-server-memory-monitor.service" \
+	/etc/systemd/system/infra-server-memory-monitor.service
+install -D -m 0644 \
+	"$source_dir/etc/systemd/system/infra-server-memory-monitor.timer" \
+	/etc/systemd/system/infra-server-memory-monitor.timer
+
+systemctl daemon-reload
+systemctl enable --now infra-server-memory-monitor.timer

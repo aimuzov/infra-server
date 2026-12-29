@@ -5,7 +5,7 @@ updates:
     schedule:
       interval: monthly
 
-  # Образы caddy и xray в compose.yml. Тег caddy в deploy.yml -- просто строка
+  # Образы caddy и xray в platform/compose.yml. Тег caddy в deploy.yml -- просто строка
   # в run-шаге, Dependabot его не увидит, поэтому поднимаем руками в том же PR.
   - package-ecosystem: docker-compose
     directory: /

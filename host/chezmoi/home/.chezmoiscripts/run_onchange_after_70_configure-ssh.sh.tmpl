@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+source_dir="$HOME/.local/share/infra-server"
+conf=/etc/ssh/sshd_config.d/10-no-passwords.conf
+source="$source_dir/etc/ssh/sshd_config.d/10-no-passwords.conf"
+backup="$HOME/.local/state/infra-server/ssh-backup"
+
+if cmp -s "$source" "$conf"; then
+	exit 0
+fi
+
+if [ -f "$conf" ] && [ ! -e "$backup/10-no-passwords.conf" ]; then
+	install -D -m 0600 "$conf" "$backup/10-no-passwords.conf"
+fi
+install -D -m 0644 "$source" "$conf"
+
+if sshd -t; then
+	systemctl reload ssh.service
+	exit 0
+fi
+
+if [ -f "$backup/10-no-passwords.conf" ]; then
+	install -m 0644 "$backup/10-no-passwords.conf" "$conf"
+else
+	rm -f "$conf"
+fi
+echo 'sshd rejected the managed configuration, the previous file stays' >&2
+exit 1

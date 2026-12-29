@@ -1,0 +1,52 @@
+#!/bin/sh
+set -eu
+
+tag=infra-server-memory
+state_dir=/var/lib/infra-server/memory-monitor
+state_file=$state_dir/oom-kills
+
+install -d -m 0755 "$state_dir"
+
+read_meminfo() {
+	awk -v key="$1" '$1 == key { print $2 }' /proc/meminfo
+}
+
+mem_available_kib=$(read_meminfo MemAvailable:)
+swap_total_kib=$(read_meminfo SwapTotal:)
+swap_free_kib=$(read_meminfo SwapFree:)
+oom_kills=$(awk '$1 == "oom_kill" { print $2; found = 1 } END { if (!found) print 0 }' /proc/vmstat)
+
+if [ -r /sys/block/zram0/disksize ]; then
+	zram_disk_bytes=$(cat /sys/block/zram0/disksize)
+	read -r zram_orig_bytes zram_compr_bytes zram_mem_bytes <<EOF
+$(awk '{ print $1, $2, $3 }' /sys/block/zram0/mm_stat)
+EOF
+else
+	zram_disk_bytes=0
+	zram_orig_bytes=0
+	zram_compr_bytes=0
+	zram_mem_bytes=0
+fi
+
+zram_ratio=$(awk -v used="$zram_mem_bytes" -v total="$zram_disk_bytes" \
+	'BEGIN { if (total > 0) printf "%.1f", used * 100 / total; else print "0.0" }')
+memory_psi=$(awk '{ printf "%s%s", $0, NR == 2 ? "" : ";" }' /proc/pressure/memory)
+
+message="available_kib=$mem_available_kib swap_total_kib=$swap_total_kib swap_free_kib=$swap_free_kib zram_disk_bytes=$zram_disk_bytes zram_orig_bytes=$zram_orig_bytes zram_compr_bytes=$zram_compr_bytes zram_mem_bytes=$zram_mem_bytes zram_mem_percent=$zram_ratio oom_kills=$oom_kills memory_psi=$memory_psi"
+logger -t "$tag" -- "$message"
+
+if [ -f "$state_file" ]; then
+	previous_oom_kills=$(cat "$state_file")
+else
+	previous_oom_kills=$oom_kills
+fi
+
+if [ "$oom_kills" -gt "$previous_oom_kills" ]; then
+	logger -p daemon.warning -t "$tag" -- "OOM kill counter increased from $previous_oom_kills to $oom_kills"
+fi
+
+printf '%s\n' "$oom_kills" > "$state_file"
+
+if awk -v ratio="$zram_ratio" 'BEGIN { exit !(ratio >= 80) }'; then
+	logger -p daemon.warning -t "$tag" -- "zram memory usage is ${zram_ratio}%"
+fi

@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+source_dir="$HOME/.local/share/infra-server"
+backup="$HOME/.local/state/infra-server/shell-backup"
+
+terminfo=$(mktemp)
+trap 'rm -f "$terminfo"' EXIT
+install -m 0644 "$source_dir/xterm-ghostty.terminfo" "$terminfo"
+tic -x -o /etc/terminfo "$terminfo"
+ln -sfn /root/.local/share/mise/installs/github-jan-de-dobbeleer-oh-my-posh/latest/posh /usr/local/bin/oh-my-posh
+
+if ! grep -q '/.local/share/mise/shims' "$HOME/.bashrc" 2>/dev/null; then
+	if [ -f "$HOME/.bashrc" ] && [ ! -e "$backup/.bashrc" ]; then
+		install -D -m 0600 "$HOME/.bashrc" "$backup/.bashrc"
+	fi
+	tmp=$(mktemp)
+	{
+		printf '%s\n' "export PATH=\"\$HOME/.local/share/mise/shims:\$PATH\""
+		cat "$HOME/.bashrc" 2>/dev/null || true
+	} > "$tmp"
+	install -m 0644 "$tmp" "$HOME/.bashrc"
+	rm -f "$tmp"
+fi
+
+if ! grep -q '^# BEGIN infra-server fish$' "$HOME/.bashrc" &&
+	! grep -q '^# BEGIN infra-server shell$' "$HOME/.bashrc"; then
+	if [ ! -e "$backup/.bashrc" ]; then
+		install -D -m 0600 "$HOME/.bashrc" "$backup/.bashrc"
+	fi
+	cat >> "$HOME/.bashrc" <<'EOF'
+
+# BEGIN infra-server shell
+if [ "$-" != "${-#*i}" ] && [ -n "${SSH_TTY:-}" ] && [ "${SHLVL:-1}" -le 1 ] && command -v fish >/dev/null; then
+	exec fish
+fi
+# END infra-server shell
+EOF
+fi

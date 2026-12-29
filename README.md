@@ -20,7 +20,7 @@
 
 One Caddy owns ports 80/443 on the server, issues TLS certificates and routes each domain to its
 project's container. Projects never publish ports and never touch each other: the only place
-that knows which domain goes where is [`sites/`](sites).
+that knows which domain goes where is [`platform/caddy/sites/`](platform/caddy/sites).
 
 ```mermaid
 flowchart LR
@@ -51,20 +51,31 @@ flowchart LR
 
 ## Repository layout
 
+The repository contains two layers. `host/` installs and configures the server. `platform/` contains the production runtime.
+
+```text
+host/bootstrap.sh                 minimal host entrypoint
+host/verify.sh                   read-only host verification
+host/chezmoi/                    Chezmoi source for system, shell and systemd
+
+platform/go.mod                  Go module for platform tools
+platform/cmd/                    Go tools and tests
+platform/build.sh                builds and atomically installs platform tools
+platform/check.sh                runs Go, Compose and Caddy checks
+platform/compose.yml             Caddy and VPN services
+platform/caddy/                  Caddyfile and one site file per route
+platform/deploy/                 server and site deployment scripts
+platform/vpn/                    Xray subscription updater
 ```
-Caddyfile                 shared snippet (compression, security headers) + import of sites/
-sites/<project>.caddy     one file per site: domain → container
-compose.yml               caddy and vpn services
-deploy/remote.sh          deploy script, runs on the server
-deploy/site.sh            deploy of every site: starts site-deploy@<project> and shows its log
-deploy/site-build.sh      the build itself, inside site-deploy@.service
-deploy/site-deploy@.service   systemd unit of a site build, outlives the SSH connection
-ssh/10-no-passwords.conf  sshd: keys only, no passwords; applied on every deploy
-vpn/update.sh             builds the Xray config from the subscription
-vpn/vpn-update.{service,timer}   daily config refresh
-deploy/site-retention.py   keep current images and one usable rollback per registered project
-docker/docker-prune.{service,timer}   daily image rotation and build cache cleanup toward 512 MB
-.env.example              secrets template (the real .env lives only on the server)
+
+## Host layout after bootstrap
+
+```text
+/srv/infra-server/               repository checkout
+/usr/local/libexec/              installed Go tools and host monitor
+/etc/systemd/system/             Chezmoi-managed units
+/etc/ssh/sshd_config.d/          Chezmoi-managed SSH policy
+/root/.config/fish/              Chezmoi-managed shell configuration
 ```
 
 ## Server conventions
@@ -72,8 +83,8 @@ docker/docker-prune.{service,timer}   daily image rotation and build cache clean
 Registered GHCR projects rotate images after a healthy deployment and daily. The current
 version and one usable previous version stay local. All container references, including
 stopped containers, are protected. Unregistered projects and volumes are left alone.
-Register an existing project with `python3 deploy/site-retention.py adopt <project>`;
-preview cleanup with `python3 deploy/site-retention.py cleanup --dry-run`.
+Register an existing project with `/usr/local/libexec/infra-server-site-retention adopt <project>`;
+preview cleanup with `/usr/local/libexec/infra-server-site-retention cleanup --dry-run`.
 
 ```
 /srv/
@@ -89,7 +100,7 @@ preview cleanup with `python3 deploy/site-retention.py cleanup --dry-run`.
   container name. The one exception is the codenames voice chat TURN (`codenames-turn`,
   `network_mode: host`) on 3478 TCP/UDP and UDP 49160-49999, which Caddy can't proxy.
 - A project never writes outside its folder.
-- Sites deploy with one script, [`deploy/site.sh`](deploy/site.sh), the key of a site runs it with
+- Sites deploy with one script, [`platform/deploy/site.sh`](platform/deploy/site.sh), the key of a site runs it with
   the project name and the release tag Actions sends as the ssh command, `v1.2.0` or, in a monorepo,
   `docs-v1.2.0` (without one, the newest
   `main`). The build runs in the systemd unit `site-deploy@<project>`, so a dropped SSH
@@ -103,7 +114,7 @@ preview cleanup with `python3 deploy/site-retention.py cleanup --dry-run`.
 ## Deploy
 
 A push to `main` triggers GitHub Actions: `shellcheck` and `caddy validate` first, then an SSH
-login to the server. There the key is pinned to [`deploy/remote.sh`](deploy/remote.sh), which
+login to the server. There the key is pinned to [`platform/deploy/remote.sh`](platform/deploy/remote.sh), which
 pulls `main`, refreshes the VPN egress and applies the Caddy config. A broken config never
 replaces the running one. To redeploy without a push:
 
@@ -114,25 +125,25 @@ gh workflow run deploy.yml
 The key in the server's `authorized_keys` is restricted to a single command:
 
 ```
-command="git -C /srv/infra-server pull --ff-only --quiet && /srv/infra-server/deploy/remote.sh",restrict ssh-ed25519 ... github-actions@infra-server
+command="git -C /srv/infra-server pull --ff-only --quiet && /srv/infra-server/platform/deploy/remote.sh",restrict ssh-ed25519 ... github-actions@infra-server
 ```
 
 Its private half is the `DEPLOY_SSH_KEY` repository secret.
 
 ## Secrets
 
-VPN_SUBSCRIPTION_URL is a GitHub Actions repository secret. Deploy sends it as JSON over SSH stdin and stores it in vpn/subscription.env with mode 0600. Other server secrets stay in .env. The daily timer reads the saved VPN secret.
+VPN_SUBSCRIPTION_URL is a GitHub Actions repository secret. Deploy sends it as JSON over SSH stdin and stores it in platform/vpn/subscription.env with mode 0600. Other server secrets stay in .env. The daily timer reads the saved VPN secret.
 
 [`.env.example`](.env.example) lists the server variables:
 
 | Variable                                 | Used by                                                                                       |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `VPN_SUBSCRIPTION_URL`                   | `vpn/update.sh` — subscription the Xray config is built from                                  |
-| `TAPLIST_EDITOR_HASH`                    | `sites/community-taplist.caddy` — bcrypt hash for the editor's `basic_auth`                   |
-| `REABICA_AUTH_USER`, `REABICA_AUTH_HASH` | `sites/reabica.caddy` — login and bcrypt hash for the `basic_auth` that closes the whole site |
+| `VPN_SUBSCRIPTION_URL`                   | `platform/vpn/update.sh` — subscription the Xray config is built from                                  |
+| `TAPLIST_EDITOR_HASH`                    | `platform/caddy/sites/community-taplist.caddy` — bcrypt hash for the editor's `basic_auth`                   |
+| `REABICA_AUTH_USER`, `REABICA_AUTH_HASH` | `platform/caddy/sites/reabica.caddy` — login and bcrypt hash for the `basic_auth` that closes the whole site |
 
-To give a site its own secret, reference it as `{$NAME}` in `sites/<project>.caddy` and pass it to
-the `caddy` service in `compose.yml` one by one, so the rest of `.env` stays out of Caddy:
+To give a site its own secret, reference it as `{$NAME}` in `platform/caddy/sites/<project>.caddy` and pass it to
+the `caddy` service in `platform/compose.yml` one by one, so the rest of `.env` stays out of Caddy:
 
 ```yaml
 environment:
@@ -178,13 +189,13 @@ docker run --rm -it caddy:2.11-alpine caddy hash-password
    deploy job without it:
 
    ```
-   command="/srv/infra-server/deploy/site.sh <project>",restrict ssh-ed25519 ... github-actions@<project>
+   command="/srv/infra-server/platform/deploy/site.sh <project>",restrict ssh-ed25519 ... github-actions@<project>
    ```
 
-5. Add `sites/<project>.caddy` with `import common` and `reverse_proxy <container_name>:<port>`,
+5. Add `platform/caddy/sites/<project>.caddy` with `import common` and `reverse_proxy <container_name>:<port>`,
    point the domain's DNS at the server and push to `main`. `common` sets the security headers,
-   a site's own `Permissions-Policy` wins over it, see [`codenames.caddy`](sites/codenames.caddy).
-6. The first build: run the site's Release by hand or `ssh projects /srv/infra-server/deploy/site.sh <project>`.
+a site's own `Permissions-Policy` wins over it, see [`codenames.caddy`](platform/caddy/sites/codenames.caddy).
+6. The first build: run the site's Release by hand or `ssh projects /srv/infra-server/platform/deploy/site.sh <project>`.
 
 ## VPN egress
 
@@ -212,7 +223,7 @@ networks:
 
 The updater requires exactly one aggregate profile and validates it with Xray before replacement. Changed configs recreate the VPN container; a failed recreation restores the previous file.
 
-`vpn/update.sh` runs on every deploy and once a day via `vpn-update.timer`. Check from the server:
+`platform/vpn/update.sh` runs on every deploy and once a day via `vpn-update.timer`. Check from the server:
 
 ```bash
 docker run --rm --network vpn curlimages/curl -sx http://vpn:3128 https://www.cloudflare.com/cdn-cgi/trace
@@ -220,42 +231,50 @@ docker run --rm --network vpn curlimages/curl -sx http://vpn:3128 https://www.cl
 
 ## Server from scratch
 
-1. Docker Engine from the docker.com apt repository, plus `apt install jq`.
-2. Firewall: `ufw allow 22/tcp`, `ufw allow 80/tcp`, `ufw allow 443` (TCP and UDP for HTTP/3),
-   plus `ufw allow 3478` and `ufw allow 49160:49999/udp` for the codenames TURN.
-3. Networks: `docker network create edge` and `docker network create vpn`.
-4. Deploy key for this repo (see [Adding a project](#adding-a-project)), then
-   `git clone github-infra-server:aimuzov/infra-server.git /srv/infra-server`.
-5. `/srv/infra-server/.env` from [`.env.example`](.env.example), then run `deploy/remote.sh` once.
-6. The shell profile is installed by `deploy/remote.sh` automatically. See [Server shell](#server-shell).
+Start with a clean Debian 13 amd64 server and a root SSH session.
+
+1. Install the bootstrap prerequisites and clone this public repository.
+
+   ```bash
+   apt-get update
+   apt-get install -y --no-install-recommends ca-certificates curl git
+   git clone https://github.com/aimuzov/infra-server.git /srv/infra-server
+   ```
+
+2. Run [`host/bootstrap.sh`](host/bootstrap.sh). It installs mise and Chezmoi, then applies
+   [`host/chezmoi`](host/chezmoi). The Chezmoi profile installs system packages, Docker Engine
+   from the Docker apt repository, UFW, zram, Docker Compose, host CLI tools and Docker networks.
+
+   ```bash
+   /srv/infra-server/host/bootstrap.sh
+   ```
+
+3. Run [`host/verify.sh`](host/verify.sh) to check the host baseline without changing it.
+4. Create `/srv/infra-server/.env` from [`.env.example`](.env.example).
+5. Configure the read-only deploy key for this repository and run `platform/deploy/remote.sh` once.
+6. The shell profile is installed by the host Chezmoi profile. See [Server shell](#server-shell).
+
+The host baseline, shell files, monitoring and systemd units are kept in `host/chezmoi`.
+Production routing, VPN runtime and deployment scripts are kept in `platform`.
 
 ## Server shell
 
-The root shell profile lives in [`shell/`](shell/). Every infrastructure deploy runs its
-installer, including on a fresh Debian 13 amd64 server. It installs fish, fzf, zoxide, fd,
-bat, Oh My Posh and Ghostty terminfo. Bash remains the login shell; interactive SSH switches
-to fish. Repeated runs do not download binaries that already match the pinned versions.
+The root shell profile is managed by [`host/chezmoi`](host/chezmoi). It installs fish, fzf,
+zoxide, fd, bat and Oh My Posh through mise, then installs Ghostty terminfo. Bash remains the
+login shell; interactive SSH switches to fish. Existing `.bashrc` content is preserved and the
+first backup is kept in `/root/.local/state/infra-server/shell-backup`.
 
-For manual setup:
+The bundled themes and plugins are reviewed with this repository.
 
-```bash
-sudo bash /srv/infra-server/shell/install.sh
-```
-
-The installer preserves custom `.bashrc` content and adds one source line. The first
-versions of changed files are backed up in `/root/.local/state/infra-server/shell-backup`.
-The profile and bundled themes/plugins are reviewed with this repository. No chezmoi or
-private dotfiles submodules are needed. See [upstream revisions and licenses](shell/UPSTREAM.md).
-
-Reconnect with `ssh projects` to check the prompt. CI installs the profile twice in a clean
-Debian container and checks the integrations, Bash preservation, and repeated installation.
+Reconnect with `ssh projects` to check the prompt. Chezmoi can be applied again without a
+production deploy.
 
 ## License
 
 [MIT](LICENSE)
 
-Production memory budgets are mandatory. See [the shared policy](docs/resource-limits.md) for sizing, validation and migration of existing services.
+Production memory budgets are mandatory.
 
-During deployment, vpn/update.sh --allow-stale can reuse the existing config only after Xray validates it. The workflow warns about the failed refresh and continues. The daily timer stays strict. A missing or invalid cache blocks deployment.
+During deployment, platform/vpn/update.sh --allow-stale can reuse the existing config only after Xray validates it. The workflow warns about the failed refresh and continues. The daily timer stays strict. A missing or invalid cache blocks deployment.
 
 Fresh configs are validated before atomic installation. A failed restart restores and restarts the previous config.

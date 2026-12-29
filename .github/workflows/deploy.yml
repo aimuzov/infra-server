@@ -25,28 +25,13 @@ jobs:
           workflow: .github/workflows/deploy.yml
       - uses: actions/checkout@v7
         if: steps.verified.outputs.reused != 'true'
-      - run:
-          shellcheck -x -P SCRIPTDIR deploy/remote.sh deploy/site.sh deploy/site-build.sh vpn/update.sh shell/install.sh
-          shell/bashrc shell/tests/install.sh
+      - uses: actions/setup-go@v6
         if: steps.verified.outputs.reused != 'true'
-      - run: python3 -m unittest discover -s deploy/tests
+        with:
+          go-version-file: platform/go.mod
+      - run: shellcheck -x -P SCRIPTDIR host/verify.sh host/bootstrap.sh platform/build.sh platform/check.sh platform/deploy/remote.sh platform/deploy/site.sh platform/deploy/site-build.sh platform/vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/infra-server/usr/local/libexec/infra-server-memory-monitor
         if: steps.verified.outputs.reused != 'true'
-      - name: Check production memory budgets
-        if: steps.verified.outputs.reused != 'true'
-        env:
-          TAPLIST_EDITOR_HASH: ci
-          REABICA_AUTH_USER: ci
-          REABICA_AUTH_HASH: ci
-        run: docker compose -f compose.yml config --format json | python3 deploy/check-memory-limits.py
-      - name: Install server shell twice on clean Debian
-        run: docker run --rm --platform linux/amd64 -v "$PWD:/repo:ro" -w /repo debian:13-slim bash shell/tests/install.sh
-        if: steps.verified.outputs.reused != 'true'
-      # Тот же образ, что в compose.yml, чтобы сломанный конфиг не доехал до сервера.
-      # Хеш одноразовый: настоящий секрет живёт только в .env на сервере.
-      - run: >-
-          docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/sites:/etc/caddy/sites:ro"
-          caddy:2.11-alpine sh -c 'TAPLIST_EDITOR_HASH="$(caddy hash-password --plaintext ci)" REABICA_AUTH_USER=ci
-          REABICA_AUTH_HASH="$(caddy hash-password --plaintext ci)" caddy validate --config /etc/caddy/Caddyfile'
+      - run: platform/check.sh
         if: steps.verified.outputs.reused != 'true'
       - name: Record verified CI
         if: github.event_name == 'pull_request' && steps.verified.outputs.reused != 'true'
@@ -66,17 +51,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # Сервер сам знает, что делать: ключ в authorized_keys привязан к deploy/remote.sh,
+      # Сервер сам знает, что делать: ключ в authorized_keys привязан к platform/deploy/remote.sh,
       # поэтому команду в ssh не передаём.
       - name: Deploy on server
         env:
           VPN_SUBSCRIPTION_URL: ${{ secrets.VPN_SUBSCRIPTION_URL }}
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOST: "141.133.188.169 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINnRXayyFSNqYxBbGbHCh60Y6jUyhLT47gwSeoqQRvsd"
+          KNOWN_HOST: "79.182.59.100 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPqbwGiywMaGzErUkHuj4un8/XfOA1v4f1cJ4EvXA2pJ"
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOST" > ~/.ssh/known_hosts
-          python3 -c 'import json, os; print(json.dumps({"vpn_subscription_url": os.environ["VPN_SUBSCRIPTION_URL"]}))' |
-            ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes root@141.133.188.169
+          jq -n --arg url "$VPN_SUBSCRIPTION_URL" '{vpn_subscription_url: $url}' |
+            ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes root@79.182.59.100

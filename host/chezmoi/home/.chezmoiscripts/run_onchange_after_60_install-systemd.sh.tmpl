@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+source_dir="$HOME/.local/share/infra-server"
+
+for unit in \
+	docker-prune.service \
+	docker-prune.timer \
+	infra-server-memory-monitor.service \
+	infra-server-memory-monitor.timer \
+	site-deploy@.service \
+	vpn-update.service \
+	vpn-update.timer; do
+	install -D -m 0644 \
+		"$source_dir/etc/systemd/system/$unit" \
+		"/etc/systemd/system/$unit"
+done
+
+systemctl daemon-reload
+systemctl enable --now docker-prune.timer infra-server-memory-monitor.timer vpn-update.timer
