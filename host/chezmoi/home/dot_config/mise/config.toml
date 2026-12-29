@@ -1,5 +1,5 @@
 [tools]
-"aqua:golang/go" = "latest"
+"aqua:golang/go" = "1.27.5"
 "github:twpayne/chezmoi" = "latest"
 "github:JanDeDobbeleer/oh-my-posh" = "latest"
 "aqua:BurntSushi/ripgrep" = "latest"

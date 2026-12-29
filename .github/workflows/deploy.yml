@@ -25,9 +25,17 @@ jobs:
           workflow: .github/workflows/deploy.yml
       - uses: actions/checkout@v7
         if: steps.verified.outputs.reused != 'true'
+      - uses: actions/setup-go@v6
+        if: steps.verified.outputs.reused != 'true'
+        with:
+          go-version-file: go.mod
       - run: shellcheck -x -P SCRIPTDIR host/verify.sh host/bootstrap.sh platform/build.sh platform/deploy/remote.sh platform/deploy/site.sh platform/deploy/site-build.sh platform/vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/infra-server/usr/local/libexec/infra-server-memory-monitor
         if: steps.verified.outputs.reused != 'true'
       - run: go test ./...
+        if: steps.verified.outputs.reused != 'true'
+      - run: test -z "$(gofmt -l .)"
+        if: steps.verified.outputs.reused != 'true'
+      - run: go vet ./...
         if: steps.verified.outputs.reused != 'true'
       - name: Check production memory budgets
         if: steps.verified.outputs.reused != 'true'

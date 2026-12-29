@@ -58,6 +58,8 @@ platform/deploy/remote.sh          выкладка, выполняется на
 platform/deploy/site.sh            выкладка любого сайта: запускает site-deploy@<project> и показывает его лог
 host/bootstrap.sh             минимальная установка хоста
 host/chezmoi/             базовые файлы хоста, shell-профиль и systemd-юниты
+platform/build.sh              собирает и атомарно устанавливает Go-инструменты
+platform/cmd/                  исходники и тесты Go для операций хоста
 platform/vpn/update.sh             собирает конфиг Xray из подписки
 /usr/local/libexec/infra-server-site-retention   текущие образы и одна пригодная версия отката на проект
 docker-prune.{service,timer}   ежедневная ротация образов и чистка кеша сборки до 512 МБ (юниты находятся в host/chezmoi)
