@@ -57,11 +57,11 @@ jobs:
         env:
           VPN_SUBSCRIPTION_URL: ${{ secrets.VPN_SUBSCRIPTION_URL }}
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOST: "141.133.188.169 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINnRXayyFSNqYxBbGbHCh60Y6jUyhLT47gwSeoqQRvsd"
+          KNOWN_HOST: "79.182.59.100 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPqbwGiywMaGzErUkHuj4un8/XfOA1v4f1cJ4EvXA2pJ"
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOST" > ~/.ssh/known_hosts
           jq -n --arg url "$VPN_SUBSCRIPTION_URL" '{vpn_subscription_url: $url}' |
-            ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes root@141.133.188.169
+            ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes root@79.182.59.100
