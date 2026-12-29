@@ -11,6 +11,8 @@ import (
 	"strings"
 )
 
+var version = "dev"
+
 func shellQuote(value string) string { return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'" }
 func store(input io.Reader, target string) error {
 	payload, err := io.ReadAll(io.LimitReader(input, 16385))
@@ -63,6 +65,10 @@ func store(input io.Reader, target string) error {
 	return os.Rename(name, target)
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Printf("infra-server-store-subscription %s\n", version)
+		return
+	}
 	target := filepath.Join(filepath.Dir(os.Args[0]), "subscription.env")
 	if len(os.Args) == 2 {
 		target = os.Args[1]

@@ -23,8 +23,8 @@ services:
       - '443:443'
       - '443:443/udp'
     volumes:
-      - ./platform/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./platform/caddy/sites:/etc/caddy/sites:ro
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/sites:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
@@ -46,7 +46,7 @@ services:
     command: ['run', '-c', '/etc/xray/config.json']
     volumes:
       - type: bind
-        source: ./platform/vpn/config.json
+        source: ./vpn/config.json
         target: /etc/xray/config.json
         read_only: true
         bind:

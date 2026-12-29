@@ -48,23 +48,33 @@ flowchart LR
 | [kaiten-mcp.aimuzov.online](https://kaiten-mcp.aimuzov.online) | [aimuzov/kaiten-mcp](https://github.com/aimuzov/kaiten-mcp)                       | `kaiten-mcp`                                 |
 | [thinks-mcp.aimuzov.online](https://thinks-mcp.aimuzov.online) | [aimuzov/thinks-mcp](https://github.com/aimuzov/thinks-mcp)                       | `thinks-mcp`                                 |
 
-## Что где лежит
+## Структура репозитория
 
+В репозитории есть два слоя. `host/` устанавливает и настраивает сервер. `platform/` содержит production runtime.
+
+```text
+host/bootstrap.sh                 минимальная установка хоста
+host/verify.sh                   проверка хоста без изменений
+host/chezmoi/                    исходники Chezmoi для системы, shell и systemd
+
+platform/go.mod                  Go-модуль инструментов платформы
+platform/cmd/                    инструменты Go и тесты
+platform/build.sh                сборка и атомарная установка инструментов
+platform/check.sh                проверки Go, Compose и Caddy
+platform/compose.yml             сервисы Caddy и VPN
+platform/caddy/                  Caddyfile и файлы маршрутов сайтов
+platform/deploy/                 скрипты выкладки сервера и сайтов
+platform/vpn/                    обновление Xray из подписки
 ```
-platform/caddy/Caddyfile             общий сниппет (сжатие, заголовки безопасности) и импорт platform/caddy/sites/
-platform/caddy/sites/<project>.caddy по файлу на сайт: домен → контейнер
-platform/compose.yml               сервисы caddy и vpn
-platform/deploy/remote.sh          выкладка, выполняется на сервере
-platform/deploy/site.sh            выкладка любого сайта: запускает site-deploy@<project> и показывает его лог
-host/bootstrap.sh             минимальная установка хоста
-host/chezmoi/             базовые файлы хоста, shell-профиль и systemd-юниты
-platform/go.mod                Go-модуль инструментов платформы
-platform/build.sh              собирает и атомарно устанавливает Go-инструменты
-platform/cmd/                  исходники и тесты Go для операций хоста
-platform/vpn/update.sh             собирает конфиг Xray из подписки
-/usr/local/libexec/infra-server-site-retention   текущие образы и одна пригодная версия отката на проект
-docker-prune.{service,timer}   ежедневная ротация образов и чистка кеша сборки до 512 МБ (юниты находятся в host/chezmoi)
-.env.example              образец секретов (настоящий .env есть только на сервере)
+
+## Структура хоста после bootstrap
+
+```text
+/srv/infra-server/               checkout репозитория
+/usr/local/libexec/              установленные Go-инструменты и мониторинг хоста
+/etc/systemd/system/             юниты под управлением Chezmoi
+/etc/ssh/sshd_config.d/          SSH-политика под управлением Chezmoi
+/root/.config/fish/              shell-конфигурация под управлением Chezmoi
 ```
 
 ## Как устроен сервер

@@ -11,7 +11,7 @@ repo_root=$(cd "$script_dir/../.." && pwd)
 cd "$script_dir"
 umask 077
 
-compose=(docker compose --project-directory "$repo_root" --file "$repo_root/platform/compose.yml" --env-file "$repo_root/.env")
+compose=(docker compose --file "$repo_root/platform/compose.yml" --env-file "$repo_root/.env")
 
 allow_stale=false
 if [[ $# == 1 && $1 == --allow-stale ]]; then

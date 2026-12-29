@@ -76,6 +76,28 @@ for file in \
 	require_file "$file"
 done
 
+for binary in \
+	infra-server-check-memory-limits \
+	infra-server-site-retention \
+	infra-server-store-subscription; do
+	"/usr/local/libexec/$binary" --version | grep -q "^$binary " || {
+		echo "Missing build version: $binary" >&2
+		exit 1
+	}
+done
+
+if expected_version=$(git -C /srv/infra-server rev-parse --short HEAD 2>/dev/null); then
+	for binary in \
+		infra-server-check-memory-limits \
+		infra-server-site-retention \
+		infra-server-store-subscription; do
+		"/usr/local/libexec/$binary" --version | grep -q " $expected_version$" || {
+			echo "Stale build version: $binary" >&2
+			exit 1
+		}
+	done
+fi
+
 sshd -t
 while IFS= read -r fish_file; do
 	fish --no-config --no-execute "$fish_file"

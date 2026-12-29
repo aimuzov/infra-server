@@ -7,7 +7,13 @@ import (
 	"strings"
 )
 
+var version = "dev"
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Printf("infra-server-site-retention %s\n", version)
+		return
+	}
 	args := os.Args[1:]
 	lockFD := 0
 	if len(args) >= 2 && args[0] == "--lock-fd" {

@@ -29,28 +29,9 @@ jobs:
         if: steps.verified.outputs.reused != 'true'
         with:
           go-version-file: platform/go.mod
-      - run: shellcheck -x -P SCRIPTDIR host/verify.sh host/bootstrap.sh platform/build.sh platform/deploy/remote.sh platform/deploy/site.sh platform/deploy/site-build.sh platform/vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/infra-server/usr/local/libexec/infra-server-memory-monitor
+      - run: shellcheck -x -P SCRIPTDIR host/verify.sh host/bootstrap.sh platform/build.sh platform/check.sh platform/deploy/remote.sh platform/deploy/site.sh platform/deploy/site-build.sh platform/vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/infra-server/usr/local/libexec/infra-server-memory-monitor
         if: steps.verified.outputs.reused != 'true'
-      - run: cd platform && go test ./...
-        if: steps.verified.outputs.reused != 'true'
-      - run: test -z "$(gofmt -l platform)"
-        if: steps.verified.outputs.reused != 'true'
-      - run: cd platform && go vet ./...
-        if: steps.verified.outputs.reused != 'true'
-      - name: Check production memory budgets
-        if: steps.verified.outputs.reused != 'true'
-        env:
-          TAPLIST_EDITOR_HASH: ci
-          REABICA_AUTH_USER: ci
-          REABICA_AUTH_HASH: ci
-        run: docker compose --project-directory . --file platform/compose.yml config --format json | (cd platform && go run ./cmd/check-memory-limits)
-      # Тот же образ, что в platform/compose.yml, чтобы сломанный конфиг не доехал до сервера.
-      # Хеш одноразовый: настоящий секрет живёт только в .env на сервере.
-      - run: >-
-          docker run --rm -e TAPLIST_EDITOR_HASH=ci -e REABICA_AUTH_USER=ci -e REABICA_AUTH_HASH=ci
-          -v "$PWD/platform/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/platform/caddy/sites:/etc/caddy/sites:ro"
-          caddy:2.11-alpine sh -c 'TAPLIST_EDITOR_HASH="$(caddy hash-password --plaintext ci)" REABICA_AUTH_USER=ci
-          REABICA_AUTH_HASH="$(caddy hash-password --plaintext ci)" caddy validate --config /etc/caddy/Caddyfile'
+      - run: platform/check.sh
         if: steps.verified.outputs.reused != 'true'
       - name: Record verified CI
         if: github.event_name == 'pull_request' && steps.verified.outputs.reused != 'true'

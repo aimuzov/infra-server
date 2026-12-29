@@ -7,7 +7,7 @@ set -euo pipefail
 # Тело обёрнуто в блок: bash читает его целиком до того, как git pull заменит этот файл.
 {
 	cd /srv/infra-server
-	compose=(docker compose --project-directory /srv/infra-server --file /srv/infra-server/platform/compose.yml --env-file /srv/infra-server/.env)
+	compose=(docker compose --file /srv/infra-server/platform/compose.yml --env-file /srv/infra-server/.env)
 
 	# Два пуша подряд не должны деплоиться одновременно, второй ждёт первого.
 	exec 9>/tmp/infra-deploy.lock

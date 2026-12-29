@@ -7,6 +7,8 @@ import (
 	"os"
 )
 
+var version = "dev"
+
 func positiveBytes(v any) (int64, bool) {
 	switch value := v.(type) {
 	case float64:
@@ -58,6 +60,10 @@ func validate(config map[string]any) []string {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Printf("infra-server-check-memory-limits %s\n", version)
+		return
+	}
 	data, err := io.ReadAll(os.Stdin)
 	var config map[string]any
 	if err != nil || json.Unmarshal(data, &config) != nil {

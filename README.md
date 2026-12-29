@@ -51,21 +51,31 @@ flowchart LR
 
 ## Repository layout
 
+The repository contains two layers. `host/` installs and configures the server. `platform/` contains the production runtime.
+
+```text
+host/bootstrap.sh                 minimal host entrypoint
+host/verify.sh                   read-only host verification
+host/chezmoi/                    Chezmoi source for system, shell and systemd
+
+platform/go.mod                  Go module for platform tools
+platform/cmd/                    Go tools and tests
+platform/build.sh                builds and atomically installs platform tools
+platform/check.sh                runs Go, Compose and Caddy checks
+platform/compose.yml             Caddy and VPN services
+platform/caddy/                  Caddyfile and one site file per route
+platform/deploy/                 server and site deployment scripts
+platform/vpn/                    Xray subscription updater
 ```
-platform/caddy/Caddyfile             shared snippet (compression, security headers) + import of platform/caddy/sites/
-platform/caddy/sites/<project>.caddy one file per site: domain → container
-platform/compose.yml               caddy and vpn services
-platform/deploy/remote.sh          deploy script, runs on the server
-platform/deploy/site.sh            deploy of every site: starts site-deploy@<project> and shows its log
-host/bootstrap.sh             minimal host entrypoint
-host/chezmoi/             base host files, shell profile and systemd units
-platform/go.mod                Go module for platform tools
-platform/build.sh              builds and atomically installs the Go tools
-platform/cmd/                  Go sources and tests for host operations
-platform/vpn/update.sh             builds the Xray config from the subscription
-/usr/local/libexec/infra-server-site-retention   keep current images and one usable rollback per registered project
-docker-prune.{service,timer}   daily image rotation and build cache cleanup toward 512 MB (units are in host/chezmoi)
-.env.example              secrets template (the real .env lives only on the server)
+
+## Host layout after bootstrap
+
+```text
+/srv/infra-server/               repository checkout
+/usr/local/libexec/              installed Go tools and host monitor
+/etc/systemd/system/             Chezmoi-managed units
+/etc/ssh/sshd_config.d/          Chezmoi-managed SSH policy
+/root/.config/fish/              Chezmoi-managed shell configuration
 ```
 
 ## Server conventions
