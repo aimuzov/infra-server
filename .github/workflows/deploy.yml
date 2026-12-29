@@ -25,9 +25,9 @@ jobs:
           workflow: .github/workflows/deploy.yml
       - uses: actions/checkout@v7
         if: steps.verified.outputs.reused != 'true'
-      - run: shellcheck -x -P SCRIPTDIR host/verify.sh deploy/bootstrap.sh deploy/remote.sh deploy/site.sh deploy/site-build.sh vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/infra-server/usr/local/libexec/infra-server-memory-monitor
+      - run: shellcheck -x -P SCRIPTDIR host/verify.sh host/bootstrap.sh platform/deploy/remote.sh platform/deploy/site.sh platform/deploy/site-build.sh platform/vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/infra-server/usr/local/libexec/infra-server-memory-monitor
         if: steps.verified.outputs.reused != 'true'
-      - run: python3 -m unittest discover -s deploy/tests
+      - run: python3 -m unittest discover -s platform/deploy/tests
         if: steps.verified.outputs.reused != 'true'
       - name: Check production memory budgets
         if: steps.verified.outputs.reused != 'true'
@@ -35,11 +35,12 @@ jobs:
           TAPLIST_EDITOR_HASH: ci
           REABICA_AUTH_USER: ci
           REABICA_AUTH_HASH: ci
-        run: docker compose -f compose.yml config --format json | python3 deploy/check-memory-limits.py
-      # Тот же образ, что в compose.yml, чтобы сломанный конфиг не доехал до сервера.
+        run: docker compose --project-directory . --file platform/compose.yml config --format json | python3 platform/deploy/check-memory-limits.py
+      # Тот же образ, что в platform/compose.yml, чтобы сломанный конфиг не доехал до сервера.
       # Хеш одноразовый: настоящий секрет живёт только в .env на сервере.
       - run: >-
-          docker run --rm -v "$PWD/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/caddy/sites:/etc/caddy/sites:ro"
+          docker run --rm -e TAPLIST_EDITOR_HASH=ci -e REABICA_AUTH_USER=ci -e REABICA_AUTH_HASH=ci
+          -v "$PWD/platform/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/platform/caddy/sites:/etc/caddy/sites:ro"
           caddy:2.11-alpine sh -c 'TAPLIST_EDITOR_HASH="$(caddy hash-password --plaintext ci)" REABICA_AUTH_USER=ci
           REABICA_AUTH_HASH="$(caddy hash-password --plaintext ci)" caddy validate --config /etc/caddy/Caddyfile'
         if: steps.verified.outputs.reused != 'true'
@@ -61,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # Сервер сам знает, что делать: ключ в authorized_keys привязан к deploy/remote.sh,
+      # Сервер сам знает, что делать: ключ в authorized_keys привязан к platform/deploy/remote.sh,
       # поэтому команду в ssh не передаём.
       - name: Deploy on server
         env:

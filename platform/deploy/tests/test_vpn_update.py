@@ -6,19 +6,19 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "vpn" / "update.sh"
+SCRIPT = Path(__file__).resolve().parents[3] / "platform" / "vpn" / "update.sh"
 
 
 class VpnUpdateTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        (self.root / "vpn").mkdir()
-        self.script = self.root / "vpn" / "update.sh"
+        (self.root / "platform/vpn").mkdir(parents=True)
+        self.script = self.root / "platform/vpn" / "update.sh"
         shutil.copy(SCRIPT, self.script)
         (self.root / ".env").write_text("VPN_SUBSCRIPTION_URL=https://subscription.invalid/s/secret-sentinel\n")
         self.fixture = self.root / "subscription.json"
-        self.config = self.root / "vpn" / "config.json"
+        self.config = self.root / "platform/vpn" / "config.json"
         self.old = {"inbounds": [{"tag": "http", "protocol": "http", "port": 3128}, {"tag": "socks", "protocol": "socks", "port": 1080}], "outbounds": [{"protocol": "vless", "tag": "old"}]}
         self.config.write_text(json.dumps(self.old))
         self.before = self.config.read_bytes()

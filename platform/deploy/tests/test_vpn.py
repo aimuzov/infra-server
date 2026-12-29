@@ -8,12 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).parents[2]
+ROOT = Path(__file__).parents[3]
 
 
 class SubscriptionStoreTests(unittest.TestCase):
     def setUp(self):
-        spec = importlib.util.spec_from_file_location("subscription", ROOT / "vpn/store-subscription.py")
+        spec = importlib.util.spec_from_file_location("subscription", ROOT / "platform/vpn/store-subscription.py")
         self.module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.module)
         self.temp = tempfile.TemporaryDirectory()
@@ -73,9 +73,9 @@ class VpnUpdateTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.vpn = self.root / "vpn"
-        self.vpn.mkdir()
-        shutil.copy(ROOT / "vpn/update.sh", self.vpn / "update.sh")
+        self.vpn = self.root / "platform/vpn"
+        self.vpn.mkdir(parents=True)
+        shutil.copy(ROOT / "platform/vpn/update.sh", self.vpn / "update.sh")
         self.config = self.vpn / "config.json"
         self.config.write_text('{"old":true}\n')
         (self.vpn / "subscription.env").write_text("VPN_SUBSCRIPTION_URL=https://example.test/sub\n")

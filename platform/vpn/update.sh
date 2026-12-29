@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Собирает vpn/config.json для Xray из подписки Alesha Vpnov и перезапускает
+# Собирает platform/vpn/config.json для Xray из подписки Alesha Vpnov и перезапускает
 # контейнер vpn, если конфиг поменялся. Профиль "Всё и сразу" берём как есть:
 # в нём свои балансировщики и запасные ноды на случай, если основные лежат.
 # Мы только выкидываем метаданные, приглушаем лог и переносим прокси на 0.0.0.0
 # с фиксированными портами, чтобы до них достучались контейнеры из сети vpn.
 set -euo pipefail
 
-cd "$(dirname "$0")"
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd "$script_dir/../.." && pwd)
+cd "$script_dir"
 umask 077
+
+compose=(docker compose --project-directory "$repo_root" --file "$repo_root/platform/compose.yml" --env-file "$repo_root/.env")
 
 allow_stale=false
 if [[ $# == 1 && $1 == --allow-stale ]]; then
@@ -18,7 +22,7 @@ elif [[ $# != 0 ]]; then
 fi
 
 # shellcheck source=/dev/null
-[[ -f ../.env ]] && source ../.env
+[[ -f "$repo_root/.env" ]] && source "$repo_root/.env"
 # shellcheck source=/dev/null
 [[ -f subscription.env ]] && source subscription.env
 : "${VPN_SUBSCRIPTION_URL:?VPN_SUBSCRIPTION_URL is not set}"
@@ -33,7 +37,7 @@ staged=$(mktemp .config.XXXXXX)
 trap 'rm -f "$sub" "$next" "$previous" "$validation" "$staged"' EXIT
 
 validate_config() {
-	docker compose run --rm --no-deps -T --user 0:0 \
+	"${compose[@]}" run --rm --no-deps -T --user 0:0 \
 		-v "$1:/etc/xray/config.json:ro" vpn run -test -c /etc/xray/config.json \
 		>"$validation" 2>&1
 }
@@ -78,7 +82,7 @@ if cmp -s "$next" config.json; then
 	echo 'vpn: config unchanged and validated'
 	exit 0
 fi
-if ! existing=$(docker compose ps --all --quiet vpn); then
+if ! existing=$("${compose[@]}" ps --all --quiet vpn); then
 	update_failed 'cannot inspect VPN container state'
 fi
 
@@ -90,11 +94,11 @@ fi
 install -m 644 "$next" "$staged"
 mv -f "$staged" config.json
 
-if [[ -n $existing ]] && ! docker compose up -d --no-deps --force-recreate vpn; then
+if [[ -n $existing ]] && ! "${compose[@]}" up -d --no-deps --force-recreate vpn; then
 	if $had_previous; then
 		install -m 644 "$previous" "$staged"
 		mv -f "$staged" config.json
-		if ! docker compose up -d --no-deps --force-recreate vpn; then
+		if ! "${compose[@]}" up -d --no-deps --force-recreate vpn; then
 			echo 'vpn: container recreation and rollback both failed' >&2
 			exit 1
 		fi

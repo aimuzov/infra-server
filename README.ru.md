@@ -20,7 +20,7 @@
 
 Один Caddy держит 80/443, выпускает сертификаты и раскидывает домены по контейнерам проектов.
 Проекты не публикуют порты и не знают друг о друге: какой домен куда идёт, знает только
-[`caddy/sites/`](caddy/sites).
+[`platform/caddy/sites/`](platform/caddy/sites).
 
 ```mermaid
 flowchart LR
@@ -51,15 +51,15 @@ flowchart LR
 ## Что где лежит
 
 ```
-caddy/Caddyfile             общий сниппет (сжатие, заголовки безопасности) и импорт caddy/sites/
-caddy/sites/<project>.caddy по файлу на сайт: домен → контейнер
-compose.yml               сервисы caddy и vpn
-deploy/remote.sh          выкладка, выполняется на сервере
-deploy/site.sh            выкладка любого сайта: запускает site-deploy@<project> и показывает его лог
+platform/caddy/Caddyfile             общий сниппет (сжатие, заголовки безопасности) и импорт platform/caddy/sites/
+platform/caddy/sites/<project>.caddy по файлу на сайт: домен → контейнер
+platform/compose.yml               сервисы caddy и vpn
+platform/deploy/remote.sh          выкладка, выполняется на сервере
+platform/deploy/site.sh            выкладка любого сайта: запускает site-deploy@<project> и показывает его лог
+host/bootstrap.sh             минимальная установка хоста
 host/chezmoi/             базовые файлы хоста, shell-профиль и systemd-юниты
-vpn/update.sh             собирает конфиг Xray из подписки
-vpn/vpn-update.{service,timer}   логика обновления (юниты находятся в host/chezmoi)
-deploy/site-retention.py   текущие образы и одна пригодная версия отката на проект
+platform/vpn/update.sh             собирает конфиг Xray из подписки
+platform/deploy/site-retention.py   текущие образы и одна пригодная версия отката на проект
 docker-prune.{service,timer}   ежедневная ротация образов и чистка кеша сборки до 512 МБ (юниты находятся в host/chezmoi)
 .env.example              образец секретов (настоящий .env есть только на сервере)
 ```
@@ -69,8 +69,8 @@ docker-prune.{service,timer}   ежедневная ротация образо�
 Зарегистрированные GHCR-проекты чистят старые образы после успешной выкладки и ежедневно.
 На сервере остаются текущая версия и одна пригодная предыдущая. Образы всех контейнеров,
 включая остановленные, защищены. Незарегистрированные проекты и тома сохраняются.
-Добавить существующий проект: `python3 deploy/site-retention.py adopt <project>`;
-посмотреть план очистки: `python3 deploy/site-retention.py cleanup --dry-run`.
+Добавить существующий проект: `python3 platform/deploy/site-retention.py adopt <project>`;
+посмотреть план очистки: `python3 platform/deploy/site-retention.py cleanup --dry-run`.
 
 ```
 /srv/
@@ -86,7 +86,7 @@ docker-prune.{service,timer}   ежедневная ротация образо�
   по имени контейнера. Исключение одно: TURN голосового чата codenames (`codenames-turn`,
   `network_mode: host`) слушает 3478 TCP/UDP и UDP 49160-49999, через Caddy такое не проксируется.
 - Проект не пишет за пределы своей папки.
-- Сайты выкладываются одним скриптом, [`deploy/site.sh`](deploy/site.sh), ключ сайта запускает его
+- Сайты выкладываются одним скриптом, [`platform/deploy/site.sh`](platform/deploy/site.sh), ключ сайта запускает его
   с именем проекта и тегом релиза, который Actions передаёт командой ssh: `v1.2.0` или в монорепо
   `docs-v1.2.0` (без тега -- свежий `main`).
   Сборка идёт в systemd-юните `site-deploy@<project>`, поэтому обрыв SSH её не
@@ -99,7 +99,7 @@ docker-prune.{service,timer}   ежедневная ротация образо�
 ## Выкладка
 
 Пуш в `main` запускает GitHub Actions: сначала `shellcheck` и `caddy validate`, затем вход по SSH
-на сервер. Там ключ привязан к [`deploy/remote.sh`](deploy/remote.sh): он подтягивает `main`,
+на сервер. Там ключ привязан к [`platform/deploy/remote.sh`](platform/deploy/remote.sh): он подтягивает `main`,
 обновляет VPN-выход и применяет конфиг Caddy. Битый конфиг работающий не заменит. Повторить
 выкладку без пуша:
 
@@ -110,25 +110,25 @@ gh workflow run deploy.yml
 Ключ в `authorized_keys` сервера ограничен одной командой:
 
 ```
-command="git -C /srv/infra-server pull --ff-only --quiet && /srv/infra-server/deploy/remote.sh",restrict ssh-ed25519 ... github-actions@infra-server
+command="git -C /srv/infra-server pull --ff-only --quiet && /srv/infra-server/platform/deploy/remote.sh",restrict ssh-ed25519 ... github-actions@infra-server
 ```
 
 Приватная половина лежит в секрете `DEPLOY_SSH_KEY` репозитория.
 
 ## Секреты
 
-VPN_SUBSCRIPTION_URL хранится в GitHub Secrets. Деплой передаёт его JSON через stdin SSH и сохраняет в vpn/subscription.env с правами 0600. Остальные секреты остаются в .env. Таймер читает сохранённую подписку.
+VPN_SUBSCRIPTION_URL хранится в GitHub Secrets. Деплой передаёт его JSON через stdin SSH и сохраняет в platform/vpn/subscription.env с правами 0600. Остальные секреты остаются в .env. Таймер читает сохранённую подписку.
 
 [`.env.example`](.env.example) содержит список серверных переменных:
 
 | Переменная                               | Кто читает                                                                           |
 | ---------------------------------------- | ------------------------------------------------------------------------------------ |
-| `VPN_SUBSCRIPTION_URL`                   | `vpn/update.sh` -- подписка, из которой собирается конфиг Xray                       |
-| `TAPLIST_EDITOR_HASH`                    | `caddy/sites/community-taplist.caddy` -- bcrypt-хеш для `basic_auth` редактора             |
-| `REABICA_AUTH_USER`, `REABICA_AUTH_HASH` | `caddy/sites/reabica.caddy` -- логин и bcrypt-хеш для `basic_auth`, закрывающего весь сайт |
+| `VPN_SUBSCRIPTION_URL`                   | `platform/vpn/update.sh` -- подписка, из которой собирается конфиг Xray                       |
+| `TAPLIST_EDITOR_HASH`                    | `platform/caddy/sites/community-taplist.caddy` -- bcrypt-хеш для `basic_auth` редактора             |
+| `REABICA_AUTH_USER`, `REABICA_AUTH_HASH` | `platform/caddy/sites/reabica.caddy` -- логин и bcrypt-хеш для `basic_auth`, закрывающего весь сайт |
 
-Свой секрет сайту: сослаться на него как `{$NAME}` в `caddy/sites/<project>.caddy` и передать сервису
-`caddy` в `compose.yml` поштучно, чтобы остальной `.env` в Caddy не попадал:
+Свой секрет сайту: сослаться на него как `{$NAME}` в `platform/caddy/sites/<project>.caddy` и передать сервису
+`caddy` в `platform/compose.yml` поштучно, чтобы остальной `.env` в Caddy не попадал:
 
 ```yaml
 environment:
@@ -174,13 +174,13 @@ docker run --rm -it caddy:2.11-alpine caddy hash-password
    infra-site-template пропускают джобу деплоя:
 
    ```
-   command="/srv/infra-server/deploy/site.sh <project>",restrict ssh-ed25519 ... github-actions@<project>
+   command="/srv/infra-server/platform/deploy/site.sh <project>",restrict ssh-ed25519 ... github-actions@<project>
    ```
 
-5. Добавить `caddy/sites/<project>.caddy` с `import common` и `reverse_proxy <container_name>:<port>`,
+5. Добавить `platform/caddy/sites/<project>.caddy` с `import common` и `reverse_proxy <container_name>:<port>`,
    направить DNS домена на сервер и запушить `main`. `common` ставит заголовки безопасности,
-   собственный `Permissions-Policy` сайта важнее, см. [`codenames.caddy`](caddy/sites/codenames.caddy).
-6. Первая сборка: запустить Release сайта вручную или `ssh projects /srv/infra-server/deploy/site.sh <project>`.
+   собственный `Permissions-Policy` сайта важнее, см. [`codenames.caddy`](platform/caddy/sites/codenames.caddy).
+6. Первая сборка: запустить Release сайта вручную или `ssh projects /srv/infra-server/platform/deploy/site.sh <project>`.
 
 ## VPN-выход
 
@@ -208,7 +208,7 @@ networks:
 
 Обновление требует ровно один профиль "Всё и сразу" и проверяет его через Xray до замены. После смены конфига контейнер VPN пересоздаётся. При ошибке пересоздания возвращается предыдущий файл.
 
-Конфиг пересобирает `vpn/update.sh` на каждой выкладке и раз в сутки по `vpn-update.timer`.
+Конфиг пересобирает `platform/vpn/update.sh` на каждой выкладке и раз в сутки по `vpn-update.timer`.
 Проверка с сервера:
 
 ```bash
@@ -224,7 +224,7 @@ docker run --rm --network vpn curlimages/curl -sx http://vpn:3128 https://www.cl
 4. Deploy key для этого репо (см. [Новый проект](#новый-проект)), затем
    `git clone github-infra-server:aimuzov/infra-server.git /srv/infra-server`.
 5. `/srv/infra-server/.env` по образцу [`.env.example`](.env.example), затем один раз
-   `deploy/remote.sh`.
+   `platform/deploy/remote.sh`.
 6. Запустите [`host/verify.sh`](host/verify.sh), чтобы проверить хост без изменений.
 7. Профиль оболочки устанавливает host-профиль Chezmoi.
    См. [Оболочка сервера](#оболочка-сервера).
@@ -246,6 +246,6 @@ login shell, интерактивный SSH переключается в fish. 
 
 Для production-контейнеров обязательны лимиты RAM и swap.
 
-При деплое vpn/update.sh --allow-stale может использовать прежний конфиг после проверки Xray. Workflow показывает предупреждение и продолжает работу. Ежедневный таймер сохраняет строгий режим. Без исправного сохранённого конфига деплой останавливается.
+При деплое platform/vpn/update.sh --allow-stale может использовать прежний конфиг после проверки Xray. Workflow показывает предупреждение и продолжает работу. Ежедневный таймер сохраняет строгий режим. Без исправного сохранённого конфига деплой останавливается.
 
 Новый конфиг проходит проверку до атомарной подмены. Если перезапуск не удался, скрипт восстанавливает прежний конфиг и запускает VPN с ним.

@@ -41,7 +41,7 @@ set -euo pipefail
 	# --remove-orphans убирает контейнеры сервисов, которых в compose-файле уже нет.
 	# Монорепо выкладывает подпроекты из отдельных клонов, у каждого свой compose-файл
 	# по имени проекта: /srv/reabica-app берёт deploy/reabica-app.yml. Без него -- общий.
-	compose=deploy/docker-compose.yml
+	compose=deploy/docker-platform/compose.yml
 	[[ -f deploy/$project.yml ]] && compose=deploy/$project.yml
 
 	if [[ $project == pufikmebel ]] && ! git show "$target:$compose" | grep -qx 'name: pufikmebel'; then
@@ -80,7 +80,7 @@ set -euo pipefail
 			site_restore_rollback "$state" "$project"
 			exit 1
 		fi
-		python3 /srv/infra-server/deploy/site-retention.py --lock-fd 9 record \
+		python3 /srv/infra-server/platform/deploy/site-retention.py --lock-fd 9 record \
 			"$project" "$state" "${site_containers[@]}"
 	else
 		git checkout --quiet --detach "$target"

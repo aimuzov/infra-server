@@ -4,7 +4,7 @@ taplist.aimuzov.online {
 	import common
 
 	# ТВ-доски открыты без пароля, а редактор и сохранение списка -- только для барменов.
-	# Хеш берётся из .env на сервере (см. compose.yml), так как репо публичное.
+	# Хеш берётся из .env на сервере (см. platform/compose.yml), так как репо публичное.
 	@editor expression path("/editor*") || (method("PUT") && path("/api/items"))
 	basic_auth @editor {
 		admin {$TAPLIST_EDITOR_HASH}

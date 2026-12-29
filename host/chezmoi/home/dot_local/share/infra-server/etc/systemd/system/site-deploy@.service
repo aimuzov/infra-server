@@ -6,7 +6,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/srv/infra-server/deploy/site-build.sh %i
+ExecStart=/srv/infra-server/platform/deploy/site-build.sh %i
 # git ходит в GitHub с ключами клонов из /root/.ssh/config.
 Environment=HOME=/root
 # С запасом на ожидание в очереди за другими сайтами плюс на саму сборку.

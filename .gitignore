@@ -1,7 +1,7 @@
 .env
-vpn/config.json
+platform/vpn/config.json
 .DS_Store
-vpn/subscription.env
-vpn/.subscription-*
-vpn/.config-*
-vpn/.config.??????
+platform/vpn/subscription.env
+platform/vpn/.subscription-*
+platform/vpn/.config-*
+platform/vpn/.config.??????

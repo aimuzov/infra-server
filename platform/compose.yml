@@ -23,8 +23,8 @@ services:
       - '443:443'
       - '443:443/udp'
     volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./caddy/sites:/etc/caddy/sites:ro
+      - ./platform/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./platform/caddy/sites:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
@@ -36,7 +36,7 @@ services:
         max-file: '2'
 
   # Выход в интернет через VPN для проектов: HTTP-прокси vpn:3128 и SOCKS vpn:1080 в сети vpn.
-  # Конфиг собирает vpn/update.sh из подписки, сам файл в git не попадает.
+  # Конфиг собирает platform/vpn/update.sh из подписки, сам файл в git не попадает.
   vpn:
     image: ghcr.io/xtls/xray-core:26.10.21
     container_name: vpn
@@ -46,7 +46,7 @@ services:
     command: ['run', '-c', '/etc/xray/config.json']
     volumes:
       - type: bind
-        source: ./vpn/config.json
+        source: ./platform/vpn/config.json
         target: /etc/xray/config.json
         read_only: true
         bind:

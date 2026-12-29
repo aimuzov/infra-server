@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Деплой сайта, запускается его ключом из GitHub Actions через authorized_keys:
-#   command="/srv/infra-server/deploy/site.sh <project>",restrict ssh-ed25519 ...
+#   command="/srv/infra-server/platform/deploy/site.sh <project>",restrict ssh-ed25519 ...
 # Релизный тег Actions передаёт как ssh-команду, он приходит в SSH_ORIGINAL_COMMAND.
 # Без тега деплоится свежий main.
 # Сама сборка идёт в site-deploy@<project>.service: если SSH-соединение оборвётся,
