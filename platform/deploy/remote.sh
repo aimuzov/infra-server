@@ -16,7 +16,9 @@ set -euo pipefail
 	git pull --ff-only --quiet
 	git log -1 --oneline
 
-	python3 platform/vpn/store-subscription.py
+	MISE_CONFIG_FILE=/root/.config/mise/config.toml /usr/local/bin/mise exec -- bash /srv/infra-server/platform/build.sh
+
+	/usr/local/libexec/infra-server-store-subscription /srv/infra-server/platform/vpn/subscription.env
 	platform/vpn/update.sh --allow-stale
 
 	# Сломанный конфиг останавливает деплой здесь, и Caddy продолжает работать со старым.

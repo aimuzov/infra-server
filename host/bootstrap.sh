@@ -18,5 +18,6 @@ if [[ ! -x /usr/local/bin/mise ]]; then
 fi
 MISE_CONFIG_FILE="$repo/.mise.toml" /usr/local/bin/mise install --yes
 MISE_CONFIG_FILE="$repo/.mise.toml" /usr/local/bin/mise exec -- chezmoi --source "$repo/host/chezmoi" apply
+MISE_CONFIG_FILE="$repo/.mise.toml" /usr/local/bin/mise exec -- bash "$repo/platform/build.sh"
 
 printf 'Projects server bootstrap completed.\n'

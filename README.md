@@ -70,8 +70,8 @@ docker-prune.{service,timer}   daily image rotation and build cache cleanup towa
 Registered GHCR projects rotate images after a healthy deployment and daily. The current
 version and one usable previous version stay local. All container references, including
 stopped containers, are protected. Unregistered projects and volumes are left alone.
-Register an existing project with `python3 platform/deploy/site-retention.py adopt <project>`;
-preview cleanup with `python3 platform/deploy/site-retention.py cleanup --dry-run`.
+Register an existing project with `/usr/local/libexec/infra-server-site-retention adopt <project>`;
+preview cleanup with `/usr/local/libexec/infra-server-site-retention cleanup --dry-run`.
 
 ```
 /srv/

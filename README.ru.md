@@ -69,8 +69,8 @@ docker-prune.{service,timer}   ежедневная ротация образо�
 Зарегистрированные GHCR-проекты чистят старые образы после успешной выкладки и ежедневно.
 На сервере остаются текущая версия и одна пригодная предыдущая. Образы всех контейнеров,
 включая остановленные, защищены. Незарегистрированные проекты и тома сохраняются.
-Добавить существующий проект: `python3 platform/deploy/site-retention.py adopt <project>`;
-посмотреть план очистки: `python3 platform/deploy/site-retention.py cleanup --dry-run`.
+Добавить существующий проект: `/usr/local/libexec/infra-server-site-retention adopt <project>`;
+посмотреть план очистки: `/usr/local/libexec/infra-server-site-retention cleanup --dry-run`.
 
 ```
 /srv/

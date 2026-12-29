@@ -6,5 +6,5 @@ Requires=docker.service
 [Service]
 Type=oneshot
 # Одна блокировка с деплоями: очистка ждёт окончания серверной сборки.
-ExecStart=/usr/bin/python3 /srv/infra-server/platform/deploy/site-retention.py cleanup
+ExecStart=/usr/local/libexec/infra-server-site-retention cleanup
 ExecStart=/usr/bin/flock /tmp/sites-deploy.lock /usr/bin/docker buildx prune --builder default --all --force --max-used-space=512MB --reserved-space=0

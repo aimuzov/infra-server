@@ -29,7 +29,7 @@ require_active_timer() {
 
 export PATH="/root/.local/share/mise/shims:$PATH"
 
-for command_name in docker fish fzf mise oh-my-posh sshd systemctl ufw swapon infocmp; do
+for command_name in docker fish fzf go mise oh-my-posh sshd systemctl ufw swapon infocmp; do
 	require_command "$command_name"
 done
 
@@ -66,6 +66,13 @@ for file in \
 	/root/.config/fish/config.fish \
 	/root/.config/oh-my-posh/config.json \
 	/usr/local/libexec/infra-server-memory-monitor; do
+	require_file "$file"
+done
+
+for file in \
+	/usr/local/libexec/infra-server-check-memory-limits \
+	/usr/local/libexec/infra-server-site-retention \
+	/usr/local/libexec/infra-server-store-subscription; do
 	require_file "$file"
 done
 

@@ -1,2 +1,3 @@
 [tools]
+"aqua:golang/go" = "latest"
 "github:twpayne/chezmoi" = "latest"

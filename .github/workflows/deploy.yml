@@ -25,9 +25,9 @@ jobs:
           workflow: .github/workflows/deploy.yml
       - uses: actions/checkout@v7
         if: steps.verified.outputs.reused != 'true'
-      - run: shellcheck -x -P SCRIPTDIR host/verify.sh host/bootstrap.sh platform/deploy/remote.sh platform/deploy/site.sh platform/deploy/site-build.sh platform/vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/infra-server/usr/local/libexec/infra-server-memory-monitor
+      - run: shellcheck -x -P SCRIPTDIR host/verify.sh host/bootstrap.sh platform/build.sh platform/deploy/remote.sh platform/deploy/site.sh platform/deploy/site-build.sh platform/vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/infra-server/usr/local/libexec/infra-server-memory-monitor
         if: steps.verified.outputs.reused != 'true'
-      - run: python3 -m unittest discover -s platform/deploy/tests
+      - run: go test ./...
         if: steps.verified.outputs.reused != 'true'
       - name: Check production memory budgets
         if: steps.verified.outputs.reused != 'true'
@@ -35,7 +35,7 @@ jobs:
           TAPLIST_EDITOR_HASH: ci
           REABICA_AUTH_USER: ci
           REABICA_AUTH_HASH: ci
-        run: docker compose --project-directory . --file platform/compose.yml config --format json | python3 platform/deploy/check-memory-limits.py
+        run: docker compose --project-directory . --file platform/compose.yml config --format json | go run ./platform/cmd/check-memory-limits
       # Тот же образ, что в platform/compose.yml, чтобы сломанный конфиг не доехал до сервера.
       # Хеш одноразовый: настоящий секрет живёт только в .env на сервере.
       - run: >-
@@ -74,5 +74,5 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOST" > ~/.ssh/known_hosts
-          python3 -c 'import json, os; print(json.dumps({"vpn_subscription_url": os.environ["VPN_SUBSCRIPTION_URL"]}))' |
+          jq -n --arg url "$VPN_SUBSCRIPTION_URL" '{vpn_subscription_url: $url}' |
             ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes root@141.133.188.169
