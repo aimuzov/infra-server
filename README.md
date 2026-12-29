@@ -250,8 +250,7 @@ zoxide, fd, bat and Oh My Posh through mise, then installs Ghostty terminfo. Bas
 login shell; interactive SSH switches to fish. Existing `.bashrc` content is preserved and the
 first backup is kept in `/root/.local/state/infra-server/shell-backup`.
 
-The bundled themes and plugins are reviewed with this repository. See [upstream revisions and
-licenses](docs/shell-profile.md).
+The bundled themes and plugins are reviewed with this repository.
 
 Reconnect with `ssh projects` to check the prompt. Chezmoi can be applied again without a
 production deploy.
@@ -260,7 +259,7 @@ production deploy.
 
 [MIT](LICENSE)
 
-Production memory budgets are mandatory. See [the shared policy](docs/resource-limits.md) for sizing, validation and migration of existing services.
+Production memory budgets are mandatory.
 
 During deployment, vpn/update.sh --allow-stale can reuse the existing config only after Xray validates it. The workflow warns about the failed refresh and continues. The daily timer stays strict. A missing or invalid cache blocks deployment.
 
