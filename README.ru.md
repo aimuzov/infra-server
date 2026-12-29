@@ -20,7 +20,7 @@
 
 Один Caddy держит 80/443, выпускает сертификаты и раскидывает домены по контейнерам проектов.
 Проекты не публикуют порты и не знают друг о друге: какой домен куда идёт, знает только
-[`sites/`](sites).
+[`caddy/sites/`](caddy/sites).
 
 ```mermaid
 flowchart LR
@@ -51,8 +51,8 @@ flowchart LR
 ## Что где лежит
 
 ```
-Caddyfile                 общий сниппет (сжатие, заголовки безопасности) и импорт sites/
-sites/<project>.caddy     по файлу на сайт: домен → контейнер
+caddy/Caddyfile             общий сниппет (сжатие, заголовки безопасности) и импорт caddy/sites/
+caddy/sites/<project>.caddy по файлу на сайт: домен → контейнер
 compose.yml               сервисы caddy и vpn
 deploy/remote.sh          выкладка, выполняется на сервере
 deploy/site.sh            выкладка любого сайта: запускает site-deploy@<project> и показывает его лог
@@ -124,10 +124,10 @@ VPN_SUBSCRIPTION_URL хранится в GitHub Secrets. Деплой перед
 | Переменная                               | Кто читает                                                                           |
 | ---------------------------------------- | ------------------------------------------------------------------------------------ |
 | `VPN_SUBSCRIPTION_URL`                   | `vpn/update.sh` -- подписка, из которой собирается конфиг Xray                       |
-| `TAPLIST_EDITOR_HASH`                    | `sites/community-taplist.caddy` -- bcrypt-хеш для `basic_auth` редактора             |
-| `REABICA_AUTH_USER`, `REABICA_AUTH_HASH` | `sites/reabica.caddy` -- логин и bcrypt-хеш для `basic_auth`, закрывающего весь сайт |
+| `TAPLIST_EDITOR_HASH`                    | `caddy/sites/community-taplist.caddy` -- bcrypt-хеш для `basic_auth` редактора             |
+| `REABICA_AUTH_USER`, `REABICA_AUTH_HASH` | `caddy/sites/reabica.caddy` -- логин и bcrypt-хеш для `basic_auth`, закрывающего весь сайт |
 
-Свой секрет сайту: сослаться на него как `{$NAME}` в `sites/<project>.caddy` и передать сервису
+Свой секрет сайту: сослаться на него как `{$NAME}` в `caddy/sites/<project>.caddy` и передать сервису
 `caddy` в `compose.yml` поштучно, чтобы остальной `.env` в Caddy не попадал:
 
 ```yaml
@@ -177,9 +177,9 @@ docker run --rm -it caddy:2.11-alpine caddy hash-password
    command="/srv/infra-server/deploy/site.sh <project>",restrict ssh-ed25519 ... github-actions@<project>
    ```
 
-5. Добавить `sites/<project>.caddy` с `import common` и `reverse_proxy <container_name>:<port>`,
+5. Добавить `caddy/sites/<project>.caddy` с `import common` и `reverse_proxy <container_name>:<port>`,
    направить DNS домена на сервер и запушить `main`. `common` ставит заголовки безопасности,
-   собственный `Permissions-Policy` сайта важнее, см. [`codenames.caddy`](sites/codenames.caddy).
+   собственный `Permissions-Policy` сайта важнее, см. [`codenames.caddy`](caddy/sites/codenames.caddy).
 6. Первая сборка: запустить Release сайта вручную или `ssh projects /srv/infra-server/deploy/site.sh <project>`.
 
 ## VPN-выход

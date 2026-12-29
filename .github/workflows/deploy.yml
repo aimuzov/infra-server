@@ -39,7 +39,7 @@ jobs:
       # Тот же образ, что в compose.yml, чтобы сломанный конфиг не доехал до сервера.
       # Хеш одноразовый: настоящий секрет живёт только в .env на сервере.
       - run: >-
-          docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/sites:/etc/caddy/sites:ro"
+          docker run --rm -v "$PWD/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/caddy/sites:/etc/caddy/sites:ro"
           caddy:2.11-alpine sh -c 'TAPLIST_EDITOR_HASH="$(caddy hash-password --plaintext ci)" REABICA_AUTH_USER=ci
           REABICA_AUTH_HASH="$(caddy hash-password --plaintext ci)" caddy validate --config /etc/caddy/Caddyfile'
         if: steps.verified.outputs.reused != 'true'

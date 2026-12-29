@@ -20,7 +20,7 @@
 
 One Caddy owns ports 80/443 on the server, issues TLS certificates and routes each domain to its
 project's container. Projects never publish ports and never touch each other: the only place
-that knows which domain goes where is [`sites/`](sites).
+that knows which domain goes where is [`caddy/sites/`](caddy/sites).
 
 ```mermaid
 flowchart LR
@@ -52,8 +52,8 @@ flowchart LR
 ## Repository layout
 
 ```
-Caddyfile                 shared snippet (compression, security headers) + import of sites/
-sites/<project>.caddy     one file per site: domain → container
+caddy/Caddyfile             shared snippet (compression, security headers) + import of caddy/sites/
+caddy/sites/<project>.caddy one file per site: domain → container
 compose.yml               caddy and vpn services
 deploy/remote.sh          deploy script, runs on the server
 deploy/site.sh            deploy of every site: starts site-deploy@<project> and shows its log
@@ -126,10 +126,10 @@ VPN_SUBSCRIPTION_URL is a GitHub Actions repository secret. Deploy sends it as J
 | Variable                                 | Used by                                                                                       |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `VPN_SUBSCRIPTION_URL`                   | `vpn/update.sh` — subscription the Xray config is built from                                  |
-| `TAPLIST_EDITOR_HASH`                    | `sites/community-taplist.caddy` — bcrypt hash for the editor's `basic_auth`                   |
-| `REABICA_AUTH_USER`, `REABICA_AUTH_HASH` | `sites/reabica.caddy` — login and bcrypt hash for the `basic_auth` that closes the whole site |
+| `TAPLIST_EDITOR_HASH`                    | `caddy/sites/community-taplist.caddy` — bcrypt hash for the editor's `basic_auth`                   |
+| `REABICA_AUTH_USER`, `REABICA_AUTH_HASH` | `caddy/sites/reabica.caddy` — login and bcrypt hash for the `basic_auth` that closes the whole site |
 
-To give a site its own secret, reference it as `{$NAME}` in `sites/<project>.caddy` and pass it to
+To give a site its own secret, reference it as `{$NAME}` in `caddy/sites/<project>.caddy` and pass it to
 the `caddy` service in `compose.yml` one by one, so the rest of `.env` stays out of Caddy:
 
 ```yaml
@@ -179,9 +179,9 @@ docker run --rm -it caddy:2.11-alpine caddy hash-password
    command="/srv/infra-server/deploy/site.sh <project>",restrict ssh-ed25519 ... github-actions@<project>
    ```
 
-5. Add `sites/<project>.caddy` with `import common` and `reverse_proxy <container_name>:<port>`,
+5. Add `caddy/sites/<project>.caddy` with `import common` and `reverse_proxy <container_name>:<port>`,
    point the domain's DNS at the server and push to `main`. `common` sets the security headers,
-   a site's own `Permissions-Policy` wins over it, see [`codenames.caddy`](sites/codenames.caddy).
+a site's own `Permissions-Policy` wins over it, see [`codenames.caddy`](caddy/sites/codenames.caddy).
 6. The first build: run the site's Release by hand or `ssh projects /srv/infra-server/deploy/site.sh <project>`.
 
 ## VPN egress

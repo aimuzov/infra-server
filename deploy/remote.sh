@@ -27,8 +27,8 @@ set -euo pipefail
 
 	# Caddyfile смонтирован отдельным файлом, а git pull кладёт на его место новый файл,
 	# то есть запущенный контейнер видит старую версию, пока его не пересоздать.
-	# С директорией sites/ такой проблемы нет, ей хватает reload.
-	if docker exec caddy cat /etc/caddy/Caddyfile | cmp -s - Caddyfile; then
+	# С директорией caddy/sites/ такой проблемы нет, ей хватает reload.
+	if docker exec caddy cat /etc/caddy/Caddyfile | cmp -s - caddy/Caddyfile; then
 		docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 	else
 		docker compose up -d --force-recreate --no-deps caddy

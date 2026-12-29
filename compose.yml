@@ -11,7 +11,7 @@ services:
     mem_limit: 256m
     memswap_limit: 320m
     restart: unless-stopped
-    # Хеши паролей для sites/*.caddy ({$VAR}). Передаём поштучно, чтобы остальной .env
+    # Хеши паролей для caddy/sites/*.caddy ({$VAR}). Передаём поштучно, чтобы остальной .env
     # в Caddy не попадал. Без хеша ":?" роняет compose и продолжает работать старый Caddy,
     # а не поднимается редактор без пароля.
     environment:
@@ -23,8 +23,8 @@ services:
       - '443:443'
       - '443:443/udp'
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./sites:/etc/caddy/sites:ro
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/sites:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
