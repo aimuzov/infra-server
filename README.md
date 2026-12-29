@@ -230,10 +230,9 @@ Start with a clean Debian 13 amd64 server and a root SSH session.
    git clone https://github.com/aimuzov/infra-server.git /srv/infra-server
    ```
 
-2. Run [`deploy/bootstrap.sh`](deploy/bootstrap.sh). It installs system packages, Docker Engine
-   from the Docker apt repository, UFW, zram, Docker Compose, mise and the host CLI tools.
-   It also applies the host files from [`host/chezmoi`](host/chezmoi) and creates the `edge` and
-   `vpn` Docker networks.
+2. Run [`deploy/bootstrap.sh`](deploy/bootstrap.sh). It installs mise and Chezmoi, then applies
+   [`host/chezmoi`](host/chezmoi). The Chezmoi profile installs system packages, Docker Engine
+   from the Docker apt repository, UFW, zram, Docker Compose, host CLI tools and Docker networks.
 
    ```bash
    /srv/infra-server/deploy/bootstrap.sh

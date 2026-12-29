@@ -25,9 +25,7 @@ jobs:
           workflow: .github/workflows/deploy.yml
       - uses: actions/checkout@v7
         if: steps.verified.outputs.reused != 'true'
-      - run:
-          shellcheck -x -P SCRIPTDIR deploy/bootstrap.sh deploy/remote.sh deploy/site.sh deploy/site-build.sh vpn/update.sh shell/install.sh
-          shell/bashrc shell/tests/install.sh
+      - run: shellcheck -x -P SCRIPTDIR deploy/bootstrap.sh deploy/remote.sh deploy/site.sh deploy/site-build.sh vpn/update.sh shell/install.sh shell/bashrc shell/tests/install.sh host/chezmoi/home/.chezmoiscripts/*.tmpl
         if: steps.verified.outputs.reused != 'true'
       - run: python3 -m unittest discover -s deploy/tests
         if: steps.verified.outputs.reused != 'true'
