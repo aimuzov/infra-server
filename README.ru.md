@@ -227,29 +227,20 @@ docker run --rm --network vpn curlimages/curl -sx http://vpn:3128 https://www.cl
    `git clone github-infra-server:aimuzov/infra-server.git /srv/infra-server`.
 5. `/srv/infra-server/.env` по образцу [`.env.example`](.env.example), затем один раз
    `deploy/remote.sh`.
-6. Профиль оболочки автоматически устанавливает `deploy/remote.sh`.
+6. Профиль оболочки устанавливает host-профиль Chezmoi.
    См. [Оболочка сервера](#оболочка-сервера).
 
 ## Оболочка сервера
 
-Профиль root хранится в [`shell/`](shell/). Каждый деплой infra-server запускает установщик,
-в том числе на чистом Debian 13 amd64. Он ставит fish, fzf, zoxide, fd, bat, Oh My Posh
-и terminfo Ghostty. Bash остаётся login shell, интерактивный SSH переключается в fish.
-При повторном запуске бинарники нужной версии не скачиваются.
+Профиль root управляется через [`host/chezmoi`](host/chezmoi). Он устанавливает fish, fzf,
+zoxide, fd, bat и Oh My Posh через mise, затем устанавливает terminfo Ghostty. Bash остаётся
+login shell, интерактивный SSH переключается в fish. Существующее содержимое `.bashrc`
+сохраняется, первая резервная копия находится в `/root/.local/state/infra-server/shell-backup`.
 
-Для ручной установки:
+Конфиг, темы и плагины проверяются вместе с этим репозиторием. См. [ревизии и лицензии
+внешних компонентов](shell/UPSTREAM.md).
 
-```bash
-sudo bash /srv/infra-server/shell/install.sh
-```
-
-Установщик сохраняет содержимое `.bashrc` и добавляет строку подключения профиля.
-Первые версии изменённых файлов сохраняются в `/root/.local/state/infra-server/shell-backup`.
-Конфиг, темы и плагины проверяются вместе с этим репозиторием. Chezmoi и приватные
-сабмодули dotfiles не нужны. См. [ревизии и лицензии внешних компонентов](shell/UPSTREAM.md).
-
-После установки переподключиться через `ssh projects`. CI дважды устанавливает профиль
-в чистом Debian и проверяет интеграции, сохранение Bash и повторную установку.
+После применения Chezmoi переподключиться через `ssh projects` и проверить prompt.
 
 ## Лицензия
 

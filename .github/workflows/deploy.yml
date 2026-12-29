@@ -25,7 +25,7 @@ jobs:
           workflow: .github/workflows/deploy.yml
       - uses: actions/checkout@v7
         if: steps.verified.outputs.reused != 'true'
-      - run: shellcheck -x -P SCRIPTDIR deploy/bootstrap.sh deploy/remote.sh deploy/site.sh deploy/site-build.sh vpn/update.sh shell/install.sh shell/bashrc shell/tests/install.sh host/chezmoi/home/.chezmoiscripts/*.tmpl
+      - run: shellcheck -x -P SCRIPTDIR deploy/bootstrap.sh deploy/remote.sh deploy/site.sh deploy/site-build.sh vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/chezmoi-host/usr/local/libexec/infra-server-memory-monitor
         if: steps.verified.outputs.reused != 'true'
       - run: python3 -m unittest discover -s deploy/tests
         if: steps.verified.outputs.reused != 'true'
@@ -36,9 +36,6 @@ jobs:
           REABICA_AUTH_USER: ci
           REABICA_AUTH_HASH: ci
         run: docker compose -f compose.yml config --format json | python3 deploy/check-memory-limits.py
-      - name: Install server shell twice on clean Debian
-        run: docker run --rm --platform linux/amd64 -v "$PWD:/repo:ro" -w /repo debian:13-slim bash shell/tests/install.sh
-        if: steps.verified.outputs.reused != 'true'
       # Тот же образ, что в compose.yml, чтобы сломанный конфиг не доехал до сервера.
       # Хеш одноразовый: настоящий секрет живёт только в .env на сервере.
       - run: >-

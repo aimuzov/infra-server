@@ -1,0 +1,7 @@
+[Unit]
+Description=Record projects server memory and zram metrics
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/infra-server-memory-monitor

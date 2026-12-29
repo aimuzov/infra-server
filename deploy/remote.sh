@@ -55,6 +55,5 @@ set -euo pipefail
 		docker compose up -d --force-recreate --no-deps caddy
 	fi
 
-	bash shell/install.sh
 	exit
 }

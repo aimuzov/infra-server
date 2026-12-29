@@ -240,31 +240,23 @@ Start with a clean Debian 13 amd64 server and a root SSH session.
 
 3. Create `/srv/infra-server/.env` from [`.env.example`](.env.example).
 4. Configure the read-only deploy key for this repository and run `deploy/remote.sh` once.
-5. The shell profile is installed by `deploy/remote.sh` automatically. See [Server shell](#server-shell).
+5. The shell profile is installed by the host Chezmoi profile. See [Server shell](#server-shell).
 
-The host baseline is kept in `host/chezmoi`. Production routing, VPN, deploy keys, shell files
-and systemd units remain directly managed by this repository.
+The host baseline, shell files and host monitoring are kept in `host/chezmoi`. Production routing,
+VPN, deploy keys and production systemd units remain directly managed by this repository.
 
 ## Server shell
 
-The root shell profile lives in [`shell/`](shell/). Every infrastructure deploy runs its
-installer, including on a fresh Debian 13 amd64 server. It installs fish, fzf, zoxide, fd,
-bat, Oh My Posh and Ghostty terminfo. Bash remains the login shell; interactive SSH switches
-to fish. Repeated runs do not download binaries that already match the pinned versions.
+The root shell profile is managed by [`host/chezmoi`](host/chezmoi). It installs fish, fzf,
+zoxide, fd, bat and Oh My Posh through mise, then installs Ghostty terminfo. Bash remains the
+login shell; interactive SSH switches to fish. Existing `.bashrc` content is preserved and the
+first backup is kept in `/root/.local/state/infra-server/shell-backup`.
 
-For manual setup:
+The bundled themes and plugins are reviewed with this repository. See [upstream revisions and
+licenses](shell/UPSTREAM.md).
 
-```bash
-sudo bash /srv/infra-server/shell/install.sh
-```
-
-The installer preserves custom `.bashrc` content and adds one source line. The first
-versions of changed files are backed up in `/root/.local/state/infra-server/shell-backup`.
-The profile and bundled themes/plugins are reviewed with this repository. The host baseline is
-managed from `host/chezmoi`. See [upstream revisions and licenses](shell/UPSTREAM.md).
-
-Reconnect with `ssh projects` to check the prompt. CI installs the profile twice in a clean
-Debian container and checks the integrations, Bash preservation, and repeated installation.
+Reconnect with `ssh projects` to check the prompt. Chezmoi can be applied again without a
+production deploy.
 
 ## License
 
