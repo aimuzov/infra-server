@@ -27,8 +27,11 @@ type Container struct {
 	ImageManifestDescriptor struct {
 		Digest string `json:"digest"`
 	}
-	Config struct{ Labels map[string]string }
-	State  struct{ Running bool }
+	Config struct {
+		Image  string
+		Labels map[string]string
+	}
+	State struct{ Running bool }
 }
 type Image struct {
 	ID         string `json:"Id"`
@@ -146,8 +149,8 @@ func (r Retention) config(project string) (map[string]any, error) {
 	}
 	return c, nil
 }
-func writeConfig(project string, c map[string]any) error {
-	dir := filepath.Join("/var/lib/site-deploy", project)
+func (r Retention) writeConfig(project string, c map[string]any) error {
+	dir := filepath.Join(r.root, project)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
@@ -284,7 +287,7 @@ func (r Retention) register(project string, names []string, state string) error 
 	for _, c := range current {
 		m := registryRE.FindStringSubmatch(c.Config.Labels["com.docker.compose.image"])
 		if len(m) == 0 {
-			m = registryRE.FindStringSubmatch(c.Image)
+			m = registryRE.FindStringSubmatch(c.Config.Image)
 		}
 		if len(m) == 0 || !c.State.Running {
 			return errors.New("Expected a running GHCR container")
@@ -342,7 +345,7 @@ func (r Retention) register(project string, names []string, state string) error 
 	sort.Strings(repoList)
 	containerList := append([]string{}, names...)
 	sort.Strings(containerList)
-	return writeConfig(project, map[string]any{"version": 1, "containers": containerList, "repositories": repoList, "previous": func() any {
+	return r.writeConfig(project, map[string]any{"version": 1, "containers": containerList, "repositories": repoList, "previous": func() any {
 		if previous == "" {
 			return nil
 		}
@@ -358,7 +361,7 @@ func (r Retention) cleanup(projects []string, dry bool) error {
 	protectedRepos := map[string]bool{}
 	for _, c := range containers {
 		protected[c.Image] = true
-		protected[c.Config.Labels["com.docker.compose.image"]] = true
+		protected[c.Config.Image] = true
 		protected[c.ImageManifestDescriptor.Digest] = true
 	}
 	configs := map[string]map[string]any{}
@@ -542,7 +545,7 @@ func main() {
 		for _, project := range args[1:] {
 			names := []string{}
 			for _, c := range cs {
-				if c.Config.Labels["com.docker.compose.project"] == project && registryRE.MatchString(c.Image) {
+				if c.Config.Labels["com.docker.compose.project"] == project && registryRE.MatchString(c.Config.Image) {
 					names = append(names, strings.TrimPrefix(c.Name, "/"))
 				}
 			}

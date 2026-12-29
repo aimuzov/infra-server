@@ -41,7 +41,7 @@ set -euo pipefail
 	# --remove-orphans убирает контейнеры сервисов, которых в compose-файле уже нет.
 	# Монорепо выкладывает подпроекты из отдельных клонов, у каждого свой compose-файл
 	# по имени проекта: /srv/reabica-app берёт deploy/reabica-app.yml. Без него -- общий.
-	compose=deploy/docker-platform/compose.yml
+	compose=deploy/docker-compose.yml
 	[[ -f deploy/$project.yml ]] && compose=deploy/$project.yml
 
 	if [[ $project == pufikmebel ]] && ! git show "$target:$compose" | grep -qx 'name: pufikmebel'; then
