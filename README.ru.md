@@ -56,13 +56,11 @@ sites/<project>.caddy     по файлу на сайт: домен → конт
 compose.yml               сервисы caddy и vpn
 deploy/remote.sh          выкладка, выполняется на сервере
 deploy/site.sh            выкладка любого сайта: запускает site-deploy@<project> и показывает его лог
-deploy/site-build.sh      сама сборка, внутри site-deploy@.service
-deploy/site-deploy@.service   systemd-юнит сборки сайта, переживает обрыв SSH
-ssh/10-no-passwords.conf  sshd: только ключи, без паролей; ставится при каждой выкладке
+host/chezmoi/             базовые файлы хоста, shell-профиль и systemd-юниты
 vpn/update.sh             собирает конфиг Xray из подписки
-vpn/vpn-update.{service,timer}   обновление конфига раз в сутки
+vpn/vpn-update.{service,timer}   логика обновления (юниты находятся в host/chezmoi)
 deploy/site-retention.py   текущие образы и одна пригодная версия отката на проект
-docker/docker-prune.{service,timer}   ежедневная ротация образов и чистка кеша сборки до 512 МБ
+docker-prune.{service,timer}   ежедневная ротация образов и чистка кеша сборки до 512 МБ (юниты находятся в host/chezmoi)
 .env.example              образец секретов (настоящий .env есть только на сервере)
 ```
 

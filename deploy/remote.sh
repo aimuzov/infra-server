@@ -17,27 +17,6 @@ set -euo pipefail
 
 	python3 vpn/store-subscription.py
 	vpn/update.sh --allow-stale
-	systemctl link --quiet /srv/infra-server/vpn/vpn-update.service /srv/infra-server/vpn/vpn-update.timer
-	systemctl link --quiet /srv/infra-server/docker/docker-prune.service /srv/infra-server/docker/docker-prune.timer
-	systemctl link --quiet /srv/infra-server/deploy/site-deploy@.service
-	systemctl daemon-reload
-	systemctl enable --now --quiet vpn-update.timer docker-prune.timer
-
-	# sshd -t проверяет весь конфиг с новым файлом до reload. Сломанный файл откатываем
-	# на предыдущий, чтобы деплой не мог закрыть доступ всем.
-	conf=/etc/ssh/sshd_config.d/10-no-passwords.conf
-	if ! cmp -s ssh/10-no-passwords.conf "$conf"; then
-		[[ -f $conf ]] && cp -p "$conf" "$conf.prev"
-		install -m 644 ssh/10-no-passwords.conf "$conf"
-		if sshd -t; then
-			rm -f "$conf.prev"
-			systemctl reload ssh
-		else
-			if [[ -f $conf.prev ]]; then mv "$conf.prev" "$conf"; else rm "$conf"; fi
-			echo "sshd rejected ssh/10-no-passwords.conf, the old config stays" >&2
-			exit 1
-		fi
-	fi
 
 	# Сломанный конфиг останавливает деплой здесь, и Caddy продолжает работать со старым.
 	# Проверка стоит до up -d, потому что тот пересоздаёт Caddy при любой правке

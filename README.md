@@ -57,13 +57,11 @@ sites/<project>.caddy     one file per site: domain → container
 compose.yml               caddy and vpn services
 deploy/remote.sh          deploy script, runs on the server
 deploy/site.sh            deploy of every site: starts site-deploy@<project> and shows its log
-deploy/site-build.sh      the build itself, inside site-deploy@.service
-deploy/site-deploy@.service   systemd unit of a site build, outlives the SSH connection
-ssh/10-no-passwords.conf  sshd: keys only, no passwords; applied on every deploy
+host/chezmoi/             base host files, shell profile and systemd units
 vpn/update.sh             builds the Xray config from the subscription
-vpn/vpn-update.{service,timer}   daily config refresh
+vpn/vpn-update.{service,timer}   daily config refresh logic (units are in host/chezmoi)
 deploy/site-retention.py   keep current images and one usable rollback per registered project
-docker/docker-prune.{service,timer}   daily image rotation and build cache cleanup toward 512 MB
+docker-prune.{service,timer}   daily image rotation and build cache cleanup toward 512 MB (units are in host/chezmoi)
 .env.example              secrets template (the real .env lives only on the server)
 ```
 
