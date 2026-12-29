@@ -58,6 +58,7 @@ platform/deploy/remote.sh          выкладка, выполняется на
 platform/deploy/site.sh            выкладка любого сайта: запускает site-deploy@<project> и показывает его лог
 host/bootstrap.sh             минимальная установка хоста
 host/chezmoi/             базовые файлы хоста, shell-профиль и systemd-юниты
+platform/go.mod                Go-модуль инструментов платформы
 platform/build.sh              собирает и атомарно устанавливает Go-инструменты
 platform/cmd/                  исходники и тесты Go для операций хоста
 platform/vpn/update.sh             собирает конфиг Xray из подписки

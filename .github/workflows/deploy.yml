@@ -28,14 +28,14 @@ jobs:
       - uses: actions/setup-go@v6
         if: steps.verified.outputs.reused != 'true'
         with:
-          go-version-file: go.mod
+          go-version-file: platform/go.mod
       - run: shellcheck -x -P SCRIPTDIR host/verify.sh host/bootstrap.sh platform/build.sh platform/deploy/remote.sh platform/deploy/site.sh platform/deploy/site-build.sh platform/vpn/update.sh host/chezmoi/home/.chezmoiscripts/*.tmpl host/chezmoi/home/dot_local/share/infra-server/usr/local/libexec/infra-server-memory-monitor
         if: steps.verified.outputs.reused != 'true'
-      - run: go test ./...
+      - run: cd platform && go test ./...
         if: steps.verified.outputs.reused != 'true'
-      - run: test -z "$(gofmt -l .)"
+      - run: test -z "$(gofmt -l platform)"
         if: steps.verified.outputs.reused != 'true'
-      - run: go vet ./...
+      - run: cd platform && go vet ./...
         if: steps.verified.outputs.reused != 'true'
       - name: Check production memory budgets
         if: steps.verified.outputs.reused != 'true'
@@ -43,7 +43,7 @@ jobs:
           TAPLIST_EDITOR_HASH: ci
           REABICA_AUTH_USER: ci
           REABICA_AUTH_HASH: ci
-        run: docker compose --project-directory . --file platform/compose.yml config --format json | go run ./platform/cmd/check-memory-limits
+        run: docker compose --project-directory . --file platform/compose.yml config --format json | (cd platform && go run ./cmd/check-memory-limits)
       # Тот же образ, что в platform/compose.yml, чтобы сломанный конфиг не доехал до сервера.
       # Хеш одноразовый: настоящий секрет живёт только в .env на сервере.
       - run: >-

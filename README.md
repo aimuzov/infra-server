@@ -59,6 +59,7 @@ platform/deploy/remote.sh          deploy script, runs on the server
 platform/deploy/site.sh            deploy of every site: starts site-deploy@<project> and shows its log
 host/bootstrap.sh             minimal host entrypoint
 host/chezmoi/             base host files, shell profile and systemd units
+platform/go.mod                Go module for platform tools
 platform/build.sh              builds and atomically installs the Go tools
 platform/cmd/                  Go sources and tests for host operations
 platform/vpn/update.sh             builds the Xray config from the subscription
