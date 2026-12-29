@@ -225,7 +225,8 @@ docker run --rm --network vpn curlimages/curl -sx http://vpn:3128 https://www.cl
    `git clone github-infra-server:aimuzov/infra-server.git /srv/infra-server`.
 5. `/srv/infra-server/.env` по образцу [`.env.example`](.env.example), затем один раз
    `deploy/remote.sh`.
-6. Профиль оболочки устанавливает host-профиль Chezmoi.
+6. Запустите [`host/verify.sh`](host/verify.sh), чтобы проверить хост без изменений.
+7. Профиль оболочки устанавливает host-профиль Chezmoi.
    См. [Оболочка сервера](#оболочка-сервера).
 
 ## Оболочка сервера

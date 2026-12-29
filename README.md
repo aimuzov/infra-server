@@ -236,9 +236,10 @@ Start with a clean Debian 13 amd64 server and a root SSH session.
    /srv/infra-server/deploy/bootstrap.sh
    ```
 
-3. Create `/srv/infra-server/.env` from [`.env.example`](.env.example).
-4. Configure the read-only deploy key for this repository and run `deploy/remote.sh` once.
-5. The shell profile is installed by the host Chezmoi profile. See [Server shell](#server-shell).
+3. Run [`host/verify.sh`](host/verify.sh) to check the host baseline without changing it.
+4. Create `/srv/infra-server/.env` from [`.env.example`](.env.example).
+5. Configure the read-only deploy key for this repository and run `deploy/remote.sh` once.
+6. The shell profile is installed by the host Chezmoi profile. See [Server shell](#server-shell).
 
 The host baseline, shell files and host monitoring are kept in `host/chezmoi`. Production routing,
 VPN, deploy keys and production systemd units remain directly managed by this repository.

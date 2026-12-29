@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-source_dir="$HOME/.local/share/chezmoi-host"
+source_dir="$HOME/.local/share/infra-server"
 conf=/etc/ssh/sshd_config.d/10-no-passwords.conf
 source="$source_dir/etc/ssh/sshd_config.d/10-no-passwords.conf"
 backup="$HOME/.local/state/infra-server/ssh-backup"
