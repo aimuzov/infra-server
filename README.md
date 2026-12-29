@@ -253,7 +253,7 @@ login shell; interactive SSH switches to fish. Existing `.bashrc` content is pre
 first backup is kept in `/root/.local/state/infra-server/shell-backup`.
 
 The bundled themes and plugins are reviewed with this repository. See [upstream revisions and
-licenses](shell/UPSTREAM.md).
+licenses](docs/shell-profile.md).
 
 Reconnect with `ssh projects` to check the prompt. Chezmoi can be applied again without a
 production deploy.
