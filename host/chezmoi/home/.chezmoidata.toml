@@ -1,0 +1,3 @@
+host_role = "projects"
+deploy_root = "/srv"
+backup_root = "/srv/backups"

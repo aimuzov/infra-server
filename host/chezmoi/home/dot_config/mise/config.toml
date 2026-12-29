@@ -1,0 +1,10 @@
+[tools]
+"github:twpayne/chezmoi" = "latest"
+"aqua:BurntSushi/ripgrep" = "latest"
+"aqua:cli/cli" = "latest"
+"aqua:jesseduffield/lazygit" = "latest"
+"aqua:mikefarah/yq" = "latest"
+
+[settings]
+experimental = true
+fetch_remote_versions_timeout = "30s"

@@ -1,0 +1,4 @@
+# Managed by infra-server host bootstrap.
+ALGO=zstd
+PERCENT=50
+PRIORITY=100

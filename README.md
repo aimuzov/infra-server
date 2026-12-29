@@ -220,14 +220,31 @@ docker run --rm --network vpn curlimages/curl -sx http://vpn:3128 https://www.cl
 
 ## Server from scratch
 
-1. Docker Engine from the docker.com apt repository, plus `apt install jq`.
-2. Firewall: `ufw allow 22/tcp`, `ufw allow 80/tcp`, `ufw allow 443` (TCP and UDP for HTTP/3),
-   plus `ufw allow 3478` and `ufw allow 49160:49999/udp` for the codenames TURN.
-3. Networks: `docker network create edge` and `docker network create vpn`.
-4. Deploy key for this repo (see [Adding a project](#adding-a-project)), then
-   `git clone github-infra-server:aimuzov/infra-server.git /srv/infra-server`.
-5. `/srv/infra-server/.env` from [`.env.example`](.env.example), then run `deploy/remote.sh` once.
-6. The shell profile is installed by `deploy/remote.sh` automatically. See [Server shell](#server-shell).
+Start with a clean Debian 13 amd64 server and a root SSH session.
+
+1. Install the bootstrap prerequisites and clone this public repository.
+
+   ```bash
+   apt-get update
+   apt-get install -y --no-install-recommends ca-certificates curl git
+   git clone https://github.com/aimuzov/infra-server.git /srv/infra-server
+   ```
+
+2. Run [`deploy/bootstrap.sh`](deploy/bootstrap.sh). It installs system packages, Docker Engine
+   from the Docker apt repository, UFW, zram, Docker Compose, mise and the host CLI tools.
+   It also applies the host files from [`host/chezmoi`](host/chezmoi) and creates the `edge` and
+   `vpn` Docker networks.
+
+   ```bash
+   /srv/infra-server/deploy/bootstrap.sh
+   ```
+
+3. Create `/srv/infra-server/.env` from [`.env.example`](.env.example).
+4. Configure the read-only deploy key for this repository and run `deploy/remote.sh` once.
+5. The shell profile is installed by `deploy/remote.sh` automatically. See [Server shell](#server-shell).
+
+The host baseline is kept in `host/chezmoi`. Production routing, VPN, deploy keys, shell files
+and systemd units remain directly managed by this repository.
 
 ## Server shell
 
@@ -244,8 +261,8 @@ sudo bash /srv/infra-server/shell/install.sh
 
 The installer preserves custom `.bashrc` content and adds one source line. The first
 versions of changed files are backed up in `/root/.local/state/infra-server/shell-backup`.
-The profile and bundled themes/plugins are reviewed with this repository. No chezmoi or
-private dotfiles submodules are needed. See [upstream revisions and licenses](shell/UPSTREAM.md).
+The profile and bundled themes/plugins are reviewed with this repository. The host baseline is
+managed from `host/chezmoi`. See [upstream revisions and licenses](shell/UPSTREAM.md).
 
 Reconnect with `ssh projects` to check the prompt. CI installs the profile twice in a clean
 Debian container and checks the integrations, Bash preservation, and repeated installation.
