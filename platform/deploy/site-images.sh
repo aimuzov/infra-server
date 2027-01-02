@@ -202,6 +202,17 @@ site_save_rollback() {
 	git rev-parse HEAD > "$state/revision"
 	printf '%s\n' "$compose" > "$state/compose"
 	printf 'services:\n' > "$state/images.yml"
+	if [[ ${3:-rollback} == local-rollback ]]; then
+		[[ ${site_containers[0]} == lazyvimx-site && ${#site_services[@]} == 1 ]] || return 2
+		image=$(docker inspect --type container --format '{{.Image}}' lazyvimx-site) || return
+		[[ $image =~ ^sha256:[0-9a-f]{64}$ ]] || return 2
+		tag="site-local-rollback/lazyvimx-site:${image:7}"
+		docker image tag "$image" "$tag" || return
+		[[ $(docker image inspect --format '{{.Id}}' "$tag") == "$image" ]] || return 2
+		printf '  site:\n    image: %s\n' "$tag" >> "$state/images.yml"
+		printf '%s\n' "$image" > "$state/image-id"
+		return
+	fi
 	for i in "${!site_services[@]}"; do
 		image=$(docker inspect --type container --format '{{.Config.Image}}' "${site_containers[i]}") || return
 		manifest=$(docker inspect --type container --format '{{.ImageManifestDescriptor.Digest}}' "${site_containers[i]}") || return
@@ -220,6 +231,12 @@ site_restore_rollback() {
 	local state=$1 project=$2 revision compose
 	revision=$(<"$state/revision") || return
 	compose=$(<"$state/compose") || return
+	if [[ -f $state/image-id ]]; then
+		local image
+		image=$(<"$state/image-id") || return
+		[[ $image =~ ^sha256:[0-9a-f]{64}$ ]] || return 2
+		[[ $(docker image inspect --format '{{.Id}}' "site-local-rollback/lazyvimx-site:${image:7}") == "$image" ]] || return 2
+	fi
 	git checkout --quiet --detach "$revision" || return
 	docker compose -f "$compose" -f "$state/images.yml" up -d \
 		--no-build --pull never --remove-orphans || return
