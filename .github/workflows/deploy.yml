@@ -51,17 +51,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: host/projects.known_hosts
+          sparse-checkout-cone-mode: false
       # Сервер сам знает, что делать: ключ в authorized_keys привязан к platform/deploy/remote.sh,
       # поэтому команду в ssh не передаём.
       - name: Deploy on server
         env:
           VPN_SUBSCRIPTION_URL: ${{ secrets.VPN_SUBSCRIPTION_URL }}
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOST: "79.182.59.100 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPqbwGiywMaGzErUkHuj4un8/XfOA1v4f1cJ4EvXA2pJ"
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
-          printf '%s\n' "$KNOWN_HOST" > ~/.ssh/known_hosts
+          install -m 600 host/projects.known_hosts ~/.ssh/known_hosts
+          read -r host _ < host/projects.known_hosts
           jq -n --arg url "$VPN_SUBSCRIPTION_URL" '{vpn_subscription_url: $url}' |
-            ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes root@79.182.59.100
+            ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes "root@$host"

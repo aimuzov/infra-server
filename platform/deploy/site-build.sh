@@ -56,8 +56,17 @@ set -euo pipefail
 			exit 1
 		fi
 		install -d -m 0700 "/var/lib/site-deploy/$project"
-		state=$(mktemp -d "/var/lib/site-deploy/$project/rollback.XXXXXX")
-		site_save_rollback "$state" "$compose"
+		# На overlay2 нет дескрипторов манифеста. Держим резерв отдельно от
+		# rollback.* и site-rollback/*, которыми управляет сборщик по digest.
+		backup=rollback
+		if [[ $project == lazyvimx-site && $(docker info --format '{{.Driver}}') == overlay2 ]]; then
+			descriptor=$(docker inspect --type container --format '{{with index . "ImageManifestDescriptor"}}{{.Digest}}{{end}}' "$project")
+			if [[ -z $descriptor ]]; then
+				backup=local-rollback
+			fi
+		fi
+		state=$(mktemp -d "/var/lib/site-deploy/$project/$backup.XXXXXX")
+		site_save_rollback "$state" "$compose" "$backup"
 		echo "Rollback state: $state"
 		override=$(mktemp "/run/site-deploy/$project.images.XXXXXX")
 		trap 'rm -f "$override"' EXIT
@@ -80,8 +89,10 @@ set -euo pipefail
 			site_restore_rollback "$state" "$project"
 			exit 1
 		fi
-		/usr/local/libexec/infra-server-site-retention --lock-fd 9 record \
-			"$project" "$state" "${site_containers[@]}"
+		if [[ $backup == rollback ]]; then
+			/usr/local/libexec/infra-server-site-retention --lock-fd 9 record \
+				"$project" "$state" "${site_containers[@]}"
+		fi
 	else
 		git checkout --quiet --detach "$target"
 		git log -1 --format="%h %s ($(git describe --tags --always))"
